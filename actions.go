@@ -17,7 +17,6 @@ type state struct {
 	cfg, draft                    settings
 	preview                       *settings
 	formMessage                   string
-	result                        string
 	results                       map[string]string
 	request, voice                context.CancelFunc
 	pause                         chan bool
@@ -85,7 +84,7 @@ func (a *app) persist() {
 }
 
 func (a *app) record(name, text, output string) {
-	if a.cfg.SaveHistory {
+	if name != ask && a.cfg.SaveHistory {
 		a.past.add(name, text, output)
 		a.persist()
 	}
@@ -105,6 +104,7 @@ func (a *app) stopVoice() {
 		a.voice()
 		a.voice = nil
 	}
+	a.spoken = ""
 	a.paused = false
 	a.progress = ""
 	a.speechError = ""
@@ -132,7 +132,7 @@ func (a *app) run(name string, force bool) {
 		a.say(text, true)
 		return
 	}
-	if cached, ok := a.results[name]; ok && !force {
+	if cached, ok := a.results[name]; ok && name != ask && !force {
 		a.complete = true
 		a.result = cached
 		return
@@ -165,6 +165,9 @@ func (a *app) run(name string, force bool) {
 				return
 			}
 			a.complete = true
+			if name == ask {
+				return
+			}
 			a.results[name] = a.result
 			a.record(name, text, a.result)
 		})
@@ -175,6 +178,7 @@ func (a *app) say(text string, full bool) {
 	a.stopVoice()
 	a.spoken = text
 	s, dir := a.cfg, a.cacheDir
+	temporary := a.action == ask
 	if !s.voiceReady() {
 		a.speechError = "Set up a voice to listen."
 		return
@@ -199,7 +203,7 @@ func (a *app) say(text string, full bool) {
 					a.progress = fmt.Sprintf("Play %d of %d", n, opt.count)
 				}
 			})
-		}, false)
+		}, temporary)
 		a.w.Update(func() {
 			if ctx.Err() != nil {
 				return

@@ -20,19 +20,21 @@ const (
 	speak     = "Speak"
 )
 
-var actions = []string{translate, lookup, check, ask, speak}
-var symbols = map[string]string{translate: "⇄", lookup: "Aa", check: "✓", ask: "?", speak: "▷"}
+var actions = []string{lookup, translate, check, speak}
+var symbols = map[string]string{translate: "⇄", lookup: "Aa", check: "✓", speak: "▷"}
 
 type app struct {
-	loading, inactive, complete, saving bool
-	board                               playback.Pasteboard
-	versionSeen                         int
-	ready                               bool
+	loading, inactive, saving bool
+	workspace
+	home        *workspace
+	board       playback.Pasteboard
+	versionSeen int
+	ready       bool
 	state
-	lastPaste                    string
-	dirty, reading               bool
-	w                            interface{ Update(func()) }
-	source, page, notice, action string
+	lastPaste string
+	reading   bool
+	w         interface{ Update(func()) }
+	page      string
 }
 
 func newApp() *app { return &app{state: state{cfg: defaults(), results: map[string]string{}}} }
@@ -43,7 +45,7 @@ func suggestion(s string) string {
 		return ""
 	}
 	if strings.HasSuffix(s, "?") || strings.HasSuffix(s, "？") {
-		return ask
+		return translate
 	}
 	if strings.ContainsFunc(s, func(r rune) bool { return unicode.Is(unicode.Han, r) }) {
 		return translate
@@ -69,12 +71,17 @@ func (a *app) view(c *ui.Context) {
 			ui.Text(c, "Opening Moon…").TextColor(t.TextMuted)
 			return
 		}
+		if a.page == ask {
+			a.askView(c, card, blue)
+			return
+		}
 		if a.page != "" {
 			a.secondary(c, card)
 			return
 		}
 		ui.Row(c).FillWidth().AlignItems(ui.Center).Gap(6).Children(func() {
 			ui.Text(c, "Moon").FontSize(30).Bold().Grow(1)
+			chip(c, "Ask", a.openAsk).TextColor(blue).Bold()
 			chip(c, "History", func() { a.page = "History"; a.confirm = false; a.limit = 25 })
 			chip(c, "Settings", a.settings)
 		})
@@ -143,7 +150,9 @@ func (a *app) edit(s string) {
 	a.stop()
 	a.complete = false
 	a.result = ""
-	clear(a.results)
+	if a.home == nil {
+		clear(a.results)
+	}
 	a.source = s
 	a.dirty = s != ""
 	a.notice = ""

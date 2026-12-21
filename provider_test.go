@@ -25,7 +25,7 @@ func TestStream(t *testing.T) {
 	}))
 	defer server.Close()
 	s := settings{Base: server.URL, Token: "test", Model: "mock"}
-	for _, action := range actions[:4] {
+	for _, action := range []string{lookup, translate, check, ask} {
 		for _, src := range []string{"sample", "sample interrupt"} {
 			var out string
 			err := stream(context.Background(), server.Client(), s, action, src, func(v string) { out += v })
@@ -168,6 +168,8 @@ func TestSwitchDuringStream(t *testing.T) {
 	if len(requests) != 4 {
 		t.Fatal("regenerate did not run")
 	}
+	a.openAsk()
+	a.edit("question")
 	a.run(ask, false)
 	next()()
 	a.stop()

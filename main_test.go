@@ -86,6 +86,7 @@ func TestUseRewrite(t *testing.T) {
 
 func TestPartialResult(t *testing.T) {
 	a := newApp()
+	a.openAsk()
 	a.action = ask
 	a.result = "Incomplete"
 	tt := ui.NewTester(a.view, 393, 800)

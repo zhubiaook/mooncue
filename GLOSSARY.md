@@ -20,8 +20,12 @@ _Avoid_ — spoken explanation
 Another playback of the same audio.
 _Avoid_ — new synthesis
 
+**Temporary question**
+A one-off question submitted through Ask. Its answer is independent of previous questions. Neither the question nor the answer becomes a **history** entry.
+_Avoid_ — chat thread, conversation
+
 **History**
-A record of actions the user ran, including their **source text** and results. Text that was only pasted or edited stays out of history.
+A record of completed Home actions, including their **source text** and results. Unsubmitted drafts and **temporary questions** stay out of history.
 _Avoid_ — clipboard history, chat history
 
 **Favorite**

@@ -56,7 +56,11 @@ func (a *app) output(c *ui.Context, card ui.Color) {
 	if a.result == "" {
 		return
 	}
-	section(c, a.action, card, func() {
+	title := a.action
+	if title == ask {
+		title = "Answer"
+	}
+	section(c, title, card, func() {
 		if !a.complete || a.action == speak {
 			ui.Text(c, a.result).FontSize(17).FillWidth().Selectable()
 			return
@@ -101,7 +105,15 @@ func (a *app) output(c *ui.Context, card ui.Color) {
 func (a *app) snippet(c *ui.Context, text string, share, use bool) {
 	ui.Text(c, text).Selectable().FillWidth().FontSize(18)
 	ui.Row(c).Gap(5).Children(func() {
-		chip(c, "Copy", func() { a.lastPaste = text; mygo.Clipboard.WriteText(text) })
+		chip(c, "Copy", func() {
+			mygo.Clipboard.WriteText(text)
+			if a.action != ask {
+				a.lastPaste = text
+			}
+			if a.board != nil {
+				a.versionSeen = a.board.Version()
+			}
+		})
 		chip(c, "Listen", func() { a.say(text, false) })
 		if share {
 			chip(c, "Share", func() {
