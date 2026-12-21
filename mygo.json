@@ -1,0 +1,8 @@
+{
+  "name": "Moon",
+  "identifier": "com.slynxes.moondemo",
+  "version": "1.0.0",
+  "out": "build",
+  "ios": { "distribution": "development", "backgroundModes": ["audio"] },
+  "android": { "minSdk": 26 }
+}

@@ -1,0 +1,204 @@
+package main
+
+import (
+	"context"
+	"encoding/json"
+	"fmt"
+	"github.com/egoist/mygo"
+	"path/filepath"
+	"strings"
+	"sync"
+)
+
+const storeKey = "moon.settings.v1"
+
+type state struct {
+	cfg, draft                    settings
+	preview                       *settings
+	formMessage                   string
+	result                        string
+	results                       map[string]string
+	request, voice                context.CancelFunc
+	pause                         chan bool
+	paused                        bool
+	progress, spoken, speechError string
+	cacheDir                      string
+	past                          history
+	search, filter                string
+	favorites, confirm            bool
+	limit                         int
+	writes                        sync.Mutex
+	lastWrite                     int
+	version                       int
+}
+
+func (a *app) load() {
+	if b, err := mygo.Secrets.Get(storeKey); err == nil {
+		var s settings
+		if json.Unmarshal(b, &s) == nil && s.validate(s) == nil {
+			a.cfg = s
+		} else {
+			a.notice = "Check your saved settings."
+		}
+	} else if err != mygo.ErrSecretNotFound {
+		a.notice = "Could not read Keychain."
+	}
+	if dir, err := mygo.App.Path(mygo.PathUserData); err == nil {
+		a.past.dir = dir
+		if a.past.load() != nil {
+			a.notice = "History could not be opened."
+			a.past.dir = ""
+		}
+	}
+	if dir, err := mygo.App.Path(mygo.PathCache); err == nil {
+		a.cacheDir = filepath.Join(dir, "speech")
+	}
+}
+func (a *app) persist() {
+	if a.past.dir == "" {
+		a.notice = "History is unavailable."
+		return
+	}
+	h := a.past
+	h.entries = append([]entry(nil), h.entries...)
+	a.version++
+	v := a.version
+	go func() {
+		a.writes.Lock()
+		defer a.writes.Unlock()
+		if v <= a.lastWrite {
+			return
+		}
+		a.lastWrite = v
+		if h.save() != nil {
+			a.w.Update(func() {
+				if v == a.version {
+					a.notice = "Could not save history."
+				}
+			})
+		}
+	}()
+}
+func (a *app) record(name, text, output string) {
+	if a.cfg.SaveHistory {
+		a.past.add(name, text, output)
+		a.persist()
+	}
+}
+func (a *app) restore(e entry) {
+	a.edit(e.Source)
+	a.page = ""
+	a.result = e.Result
+	a.action = e.Action
+	a.results[e.Action] = e.Result
+}
+func (a *app) stopVoice() {
+	if a.voice != nil {
+		a.voice()
+		a.voice = nil
+	}
+	a.paused = false
+	a.progress = ""
+	a.speechError = ""
+}
+func (a *app) stop() {
+	if a.request != nil {
+		a.request()
+		a.request = nil
+	}
+	a.stopVoice()
+}
+func (a *app) run(name string, force bool) {
+	text, s := a.source, a.cfg
+	if strings.TrimSpace(text) == "" || !force && a.action == name && (a.request != nil || a.voice != nil) {
+		return
+	}
+	a.stop()
+	a.action = name
+	a.notice = ""
+	a.result = ""
+	if name == speak {
+		a.say(text, true)
+		return
+	}
+	if cached, ok := a.results[name]; ok && !force {
+		a.result = cached
+		return
+	}
+	if !s.modelReady() {
+		a.notice = "Set up a language model to continue."
+		return
+	}
+	if name == lookup && s.Pronounce && s.voiceReady() {
+		a.say(text, false)
+	}
+	ctx, cancel := context.WithCancel(context.Background())
+	a.request = cancel
+	go func() {
+		err := stream(ctx, client, s, name, text, func(delta string) {
+			a.w.Update(func() {
+				if ctx.Err() == nil {
+					a.result += delta
+				}
+			})
+		})
+		a.w.Update(func() {
+			if ctx.Err() != nil {
+				return
+			}
+			cancel()
+			a.request = nil
+			if err != nil {
+				a.notice = err.Error()
+				return
+			}
+			a.results[name] = a.result
+			a.record(name, text, a.result)
+		})
+	}()
+}
+func (a *app) say(text string, full bool) {
+	a.stopVoice()
+	a.spoken = text
+	s, dir := a.cfg, a.cacheDir
+	if !s.voiceReady() {
+		a.speechError = "Set up a voice to listen."
+		return
+	}
+	opt, err := s.options(!full)
+	if err != nil {
+		a.speechError = err.Error()
+		return
+	}
+	if !full && a.action != lookup {
+		opt.count = 1
+	}
+	ctx, cancel := context.WithCancel(context.Background())
+	a.voice = cancel
+	toggle := make(chan bool, 4)
+	a.pause = toggle
+	a.progress = "Preparing audio…"
+	go func() {
+		err := play(ctx, s, text, dir, opt, toggle, func(n int) {
+			a.w.Update(func() {
+				if ctx.Err() == nil {
+					a.progress = fmt.Sprintf("Play %d of %d", n, opt.count)
+				}
+			})
+		}, false)
+		a.w.Update(func() {
+			if ctx.Err() != nil {
+				return
+			}
+			a.stopVoice()
+			if err != nil {
+				a.speechError = err.Error()
+				return
+			}
+			if full {
+				a.result = "Playback complete"
+				a.record(speak, text, a.result)
+			}
+		})
+	}()
+}
