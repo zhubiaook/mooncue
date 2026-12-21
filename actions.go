@@ -120,7 +120,8 @@ func (a *app) stop() {
 
 func (a *app) run(name string, force bool) {
 	text, s := a.source, a.cfg
-	if strings.TrimSpace(text) == "" || !force && a.action == name && (a.request != nil || a.voice != nil) {
+	busy := a.request != nil || (name != ask && a.voice != nil)
+	if strings.TrimSpace(text) == "" || (!force && a.action == name && busy) {
 		return
 	}
 	a.stop()
@@ -210,6 +211,7 @@ func (a *app) say(text string, full bool) {
 			}
 			a.stopVoice()
 			if err != nil {
+				a.spoken = text
 				a.speechError = err.Error()
 				return
 			}

@@ -29,7 +29,7 @@ func (a *app) closeAsk() {
 	a.page = ""
 }
 
-func (a *app) leaveSettings() {
+func (a *app) returnToWorkspace() {
 	a.page = ""
 	if a.home != nil {
 		a.page = ask

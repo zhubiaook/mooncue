@@ -66,7 +66,7 @@ func (a *app) view(c *ui.Context) {
 	if t.Dark {
 		bg, card, blue, tint = ui.Hex("#10131A"), ui.Hex("#1D2330"), ui.Hex("#88BAFF"), ui.Hex("#213A61")
 	}
-	ui.Column(c).Fill().Background(bg).Padding(14).Gap(14).Children(func() {
+	ui.Column(c.Key("page-" + a.page)).Fill().Background(bg).Padding(14).Gap(14).Children(func() {
 		if a.loading {
 			ui.Text(c, "Opening Moon…").TextColor(t.TextMuted)
 			return

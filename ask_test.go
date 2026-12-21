@@ -100,6 +100,14 @@ func TestTemporaryAnswers(t *testing.T) {
 				t.Fatal("answer crossed page boundary", a.result, a.results, a.past.entries)
 			}
 		}
+		stopped := false
+		a.voice = func() { stopped = true }
+		a.run(ask, false)
+		if !stopped {
+			t.Fatal("Send ignored during playback")
+		}
+		next()()
+		next()()
 		a.edit("pending")
 		a.run(ask, false)
 		delta, done := next(), next()
@@ -109,5 +117,53 @@ func TestTemporaryAnswers(t *testing.T) {
 		if a.source != "Home text" || a.result != "Saved translation" || a.results[translate] != a.result {
 			t.Fatal("Home changed")
 		}
+	}
+}
+
+func TestAskRetryAudio(t *testing.T) {
+	texts := make(chan string, 2)
+	server := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		var req struct {
+			Params struct{ Text string } `json:"req_params"`
+		}
+		json.NewDecoder(r.Body).Decode(&req)
+		texts <- req.Params.Text
+		w.WriteHeader(http.StatusServiceUnavailable)
+	}))
+	defer server.Close()
+	old := client
+	client = server.Client()
+	defer func() { client = old }()
+	a := newApp()
+	dispatch := make(frames, 4)
+	a.w = dispatch
+	a.cfg.Endpoint = server.URL
+	a.cfg.VoiceKey = "test"
+	a.cfg.Resource = "test"
+	a.cfg.Voice = "test"
+	a.openAsk()
+	a.source = "question"
+	a.action = ask
+	a.result = "test answer"
+	a.complete = true
+	tt := ui.NewTester(a.view, 393, 820)
+	for _, button := range []string{"Listen", "Retry audio"} {
+		if err := tt.Click(button); err != nil {
+			t.Fatal(err, tt.Texts())
+		}
+		select {
+		case fn := <-dispatch:
+			fn()
+		case <-time.After(2 * time.Second):
+			t.Fatal("missing audio response")
+		}
+		if text := <-texts; text != "test answer" {
+			t.Fatalf("%s sent %q", button, text)
+		}
+		tt.Frame()
+	}
+	a.closeAsk()
+	if a.spoken != "" {
+		t.Fatal("answer retained after Back")
 	}
 }

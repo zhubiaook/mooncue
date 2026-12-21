@@ -1,6 +1,8 @@
 # Separate temporary questions from Home
 
-Status: resolved
+Status: ready-for-agent
+
+Resolution: Implemented and verified.
 
 Implement the [temporary question flow](../spec.md#temporary-questions) in MyGo Native UI. Use the existing single-turn Ask provider. No legacy data migration is required.
 
@@ -20,4 +22,4 @@ On December 21, 2026, the iPhone 16 simulator running iOS 18.3 passed the XCUITe
 
 A separate simulator build used a temporary provider transport with deterministic answers and an MP3 tone. XCUITest exercised consecutive questions, Copy, Paste, Listen, Clear, the system share sheet, app switching, and Back during a delayed request and playback. The share sheet was dismissed without sending anything. With recording enabled, the test history contained only the Home translation. With recording disabled, no history file was created. Neither run persisted answer audio. No live provider credentials were used.
 
-All 24 Go tests passed normally, with CGO disabled, and with the race detector. Go vet and MyGo vet passed.
+All 25 Go tests passed normally, with CGO disabled, and with the race detector. Go vet and MyGo vet passed.

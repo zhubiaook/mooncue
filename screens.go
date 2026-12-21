@@ -42,7 +42,7 @@ func (a *app) saveSettings() {
 			}
 			a.cfg = s
 			a.notice = ""
-			a.leaveSettings()
+			a.returnToWorkspace()
 		})
 	}()
 }
@@ -165,7 +165,7 @@ func (a *app) secondary(c *ui.Context, card ui.Color) {
 			if config {
 				a.stop()
 			}
-			a.leaveSettings()
+			a.returnToWorkspace()
 		})
 		ui.Text(c, a.page).Bold().FontSize(22).Grow(1)
 		if config && a.preview == nil {
