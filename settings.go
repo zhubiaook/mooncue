@@ -21,6 +21,7 @@ type settings struct {
 func defaults() settings {
 	return settings{Endpoint: endpoint, Gain: "1", Count: "5", Gap: "1", PronounceCount: "1", AutoPaste: true, Pronounce: true, SaveHistory: true}
 }
+
 func host(s string) string {
 	u, e := url.Parse(s)
 	if e != nil || u.Scheme != "https" || u.User != nil || u.Hostname() == "" || u.Fragment != "" || u.RawQuery != "" {
@@ -28,7 +29,9 @@ func host(s string) string {
 	}
 	return strings.ToLower(u.Host)
 }
+
 func (s settings) modelReady() bool { return host(s.Base) != "" && s.Token != "" && s.Model != "" }
+
 func (s settings) voiceReady() bool {
 	return host(s.Endpoint) != "" && s.VoiceKey != "" && s.Resource != "" && s.Voice != ""
 }
@@ -53,13 +56,35 @@ func (s settings) options(pronounce bool) (playOptions, error) {
 	}
 	return playOptions{n, time.Duration(gap * 1e9), gain}, nil
 }
+
+func (s settings) normalized() settings {
+	if strings.TrimSpace(s.Endpoint) == "" {
+		s.Endpoint = endpoint
+	}
+	return s
+}
+
+func validateDestination(address, key, previousAddress, previousKey string) error {
+	if address != "" && host(address) == "" {
+		return errors.New("Enter a valid HTTPS address.")
+	}
+	if key != "" && key == previousKey && host(address) != host(previousAddress) {
+		return errors.New("Use a new key when changing hosts.")
+	}
+	return nil
+}
+
+func (s settings) validateService(old settings, voice bool) error {
+	if voice {
+		return validateDestination(s.Endpoint, s.VoiceKey, old.Endpoint, old.VoiceKey)
+	}
+	return validateDestination(s.Base, s.Token, old.Base, old.Token)
+}
+
 func (s settings) validate(old settings) error {
-	for _, p := range [][4]string{{s.Base, s.Token, old.Base, old.Token}, {s.Endpoint, s.VoiceKey, old.Endpoint, old.VoiceKey}} {
-		if p[0] != "" && host(p[0]) == "" {
-			return errors.New("Enter a valid HTTPS address.")
-		}
-		if p[1] != "" && p[1] == p[3] && host(p[0]) != host(p[2]) {
-			return errors.New("Use a new key when changing hosts.")
+	for _, voice := range []bool{false, true} {
+		if err := s.validateService(old, voice); err != nil {
+			return err
 		}
 	}
 	if _, err := s.options(false); err != nil {
@@ -68,6 +93,7 @@ func (s settings) validate(old settings) error {
 	_, err := s.options(true)
 	return err
 }
+
 func importSettings(data []byte, old settings) (settings, error) {
 	var f struct{ Env map[string]string }
 	bad := errors.New("Choose a MoonCLI settings.json with complete service details.")

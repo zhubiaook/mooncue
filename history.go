@@ -1,6 +1,7 @@
 package main
 
 import (
+	"crypto/rand"
 	"encoding/json"
 	"os"
 	"path/filepath"
@@ -10,6 +11,7 @@ import (
 )
 
 type entry struct {
+	ID                     string
 	Action, Source, Result string
 	Favorite               bool
 }
@@ -33,13 +35,20 @@ func (h *history) load() error {
 	}
 	var data []entry
 	if err = json.Unmarshal(b, &data); err == nil {
+		for i := range data {
+			if data[i].ID == "" {
+				data[i].ID = rand.Text()
+			}
+		}
 		h.entries = data
 	}
 	return err
 }
+
 func (h *history) add(action, src, result string) {
-	h.entries = append([]entry{{Action: action, Source: src, Result: result}}, h.entries...)
+	h.entries = append([]entry{{ID: rand.Text(), Action: action, Source: src, Result: result}}, h.entries...)
 }
+
 func (h history) save() error {
 	b, err := json.Marshal(h.entries)
 	if err != nil {
@@ -47,6 +56,7 @@ func (h history) save() error {
 	}
 	return atomicWrite(h.dir, "history.json", b)
 }
+
 func atomicWrite(dir, name string, b []byte) error {
 	if err := os.MkdirAll(dir, 0700); err != nil {
 		return err
@@ -76,6 +86,7 @@ func readClip(dir, key string) []byte {
 	data, _ := os.ReadFile(filepath.Join(dir, key+".mp3"))
 	return data
 }
+
 func saveClip(dir, key string, data []byte, limit int64) {
 	if dir == "" || int64(len(data)) > limit {
 		return

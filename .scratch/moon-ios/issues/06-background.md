@@ -1,6 +1,8 @@
 # Continue playback while locked
 
-Status: ready-for-agent
+Status: resolved
+
+Implementation and simulator checks are recorded in the [verification report](../../../docs/verification/iphone-16.md). Unchecked items still need the full manual or hardware check.
 Blocked by: 05
 
 Apply ADR 0003. Keep any native code confined to the verified MyGo capability gap. See the [product specification](../spec.md).

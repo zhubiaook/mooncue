@@ -1,14 +1,15 @@
 package main
 
 import (
-	"github.com/egoist/mygo"
-	"github.com/egoist/mygo/ui"
 	"log"
 	"moondemo/modules/playback"
 	"runtime"
 	"strings"
 	"time"
 	"unicode"
+
+	"github.com/egoist/mygo"
+	"github.com/egoist/mygo/ui"
 )
 
 const (
@@ -20,19 +21,22 @@ const (
 )
 
 var actions = []string{translate, lookup, check, ask, speak}
+var symbols = map[string]string{translate: "⇄", lookup: "Aa", check: "✓", ask: "?", speak: "▷"}
 
 type app struct {
-	board       playback.Pasteboard
-	versionSeen int
-	ready       bool
+	loading, inactive, complete, saving bool
+	board                               playback.Pasteboard
+	versionSeen                         int
+	ready                               bool
 	state
 	lastPaste                    string
 	dirty, reading               bool
-	w                            *mygo.Window
+	w                            interface{ Update(func()) }
 	source, page, notice, action string
 }
 
 func newApp() *app { return &app{state: state{cfg: defaults(), results: map[string]string{}}} }
+
 func suggestion(s string) string {
 	s = strings.TrimSpace(s)
 	if s == "" {
@@ -49,9 +53,11 @@ func suggestion(s string) string {
 	}
 	return translate
 }
+
 func chip(c *ui.Context, label string, fn func()) ui.Element {
 	return ui.Button(c, label).Height(36).Padding(5, 10).Radius(12).FontSize(14).OnClick(fn)
 }
+
 func (a *app) view(c *ui.Context) {
 	t := c.Theme()
 	bg, card, blue, tint := ui.Hex("#F2F5FA"), ui.Hex("#FFFFFF"), ui.Hex("#175FD4"), ui.Hex("#DFECFF")
@@ -59,6 +65,10 @@ func (a *app) view(c *ui.Context) {
 		bg, card, blue, tint = ui.Hex("#10131A"), ui.Hex("#1D2330"), ui.Hex("#88BAFF"), ui.Hex("#213A61")
 	}
 	ui.Column(c).Fill().Background(bg).Padding(14).Gap(14).Children(func() {
+		if a.loading {
+			ui.Text(c, "Opening Moon…").TextColor(t.TextMuted)
+			return
+		}
 		if a.page != "" {
 			a.secondary(c, card)
 			return
@@ -78,14 +88,14 @@ func (a *app) view(c *ui.Context) {
 		})
 		hint := suggestion(a.source)
 		ui.Row(c).FillWidth().Gap(4).Children(func() {
-			for i, name := range actions {
+			for _, name := range actions {
 				color, face := t.Text, card
 				if name == hint && a.action == "" || name == a.action {
 					color, face = blue, tint
 				}
 				ui.ButtonBase(c).Label(name).Disabled(hint == "").Width(0).Grow(1).Height(68).Radius(14).Background(face).OnClick(func() { a.run(name, false) }).Children(func() {
 					ui.Column(c).Fill().Center().Gap(4).Children(func() {
-						ui.Text(c, []string{"⇄", "Aa", "✓", "?", "▷"}[i]).FontSize(22).Bold().TextColor(blue)
+						ui.Text(c, symbols[name]).FontSize(22).Bold().TextColor(blue)
 						ui.Text(c, name).FontSize(12).Bold().TextColor(color)
 					})
 				})
@@ -98,16 +108,30 @@ func (a *app) view(c *ui.Context) {
 		})
 	})
 }
+
 func main() {
 	a := newApp()
 	mygo.App.WhenReady(func() {
-		a.load()
+		a.loading = true
 		a.w = mygo.NewWindow(mygo.WindowOptions{Title: "Moon", Width: 410, Height: 820, Content: ui.View(a.view)})
-		mygo.App.OnDidBecomeActive(a.activate)
+		mygo.App.OnDidBecomeActive(func() { a.inactive = false; a.w.Update(a.activate) })
+		mygo.App.OnDidResignActive(func() { a.inactive = true })
 		if runtime.GOOS == "ios" {
 			a.board, _ = playback.NewPasteboard()
 		}
 		// Let the window draw before iOS can present a paste permission alert.
+		go func() {
+			initial := newApp()
+			initial.load()
+			a.w.Update(func() {
+				a.cfg = initial.cfg
+				a.past = initial.past
+				a.cacheDir = initial.cacheDir
+				a.notice = initial.notice
+				a.loading = false
+				a.activate()
+			})
+		}()
 		time.AfterFunc(350*time.Millisecond, func() { a.w.Update(func() { a.ready = true; a.activate() }) })
 	})
 	if err := mygo.App.Run(); err != nil {
@@ -117,6 +141,7 @@ func main() {
 
 func (a *app) edit(s string) {
 	a.stop()
+	a.complete = false
 	a.result = ""
 	clear(a.results)
 	a.source = s
@@ -124,20 +149,22 @@ func (a *app) edit(s string) {
 	a.notice = ""
 	a.action = ""
 }
+
 func (a *app) paste(s string, manual bool) {
 	if strings.TrimSpace(s) == "" {
 		return
 	}
 	same := a.lastPaste == s
 	a.lastPaste = s
-	if !manual && (same || a.dirty) {
+	if !manual && (same || a.dirty || strings.Contains(a.result, s)) {
 		return
 	}
 	a.edit(s)
 	a.dirty = false
 }
+
 func (a *app) activate() {
-	if !a.ready || !a.cfg.AutoPaste || a.reading || a.page != "" {
+	if !a.ready || a.loading || a.inactive || !a.cfg.AutoPaste || a.reading || a.page != "" {
 		return
 	}
 	a.reading = true

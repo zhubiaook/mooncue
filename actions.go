@@ -4,10 +4,11 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
-	"github.com/egoist/mygo"
 	"path/filepath"
 	"strings"
 	"sync"
+
+	"github.com/egoist/mygo"
 )
 
 const storeKey = "moon.settings.v1"
@@ -38,9 +39,11 @@ func (a *app) load() {
 		if json.Unmarshal(b, &s) == nil && s.validate(s) == nil {
 			a.cfg = s
 		} else {
+			a.cfg.AutoPaste = false
 			a.notice = "Check your saved settings."
 		}
 	} else if err != mygo.ErrSecretNotFound {
+		a.cfg.AutoPaste = false
 		a.notice = "Could not read Keychain."
 	}
 	if dir, err := mygo.App.Path(mygo.PathUserData); err == nil {
@@ -54,6 +57,7 @@ func (a *app) load() {
 		a.cacheDir = filepath.Join(dir, "speech")
 	}
 }
+
 func (a *app) persist() {
 	if a.past.dir == "" {
 		a.notice = "History is unavailable."
@@ -79,19 +83,23 @@ func (a *app) persist() {
 		}
 	}()
 }
+
 func (a *app) record(name, text, output string) {
 	if a.cfg.SaveHistory {
 		a.past.add(name, text, output)
 		a.persist()
 	}
 }
+
 func (a *app) restore(e entry) {
 	a.edit(e.Source)
 	a.page = ""
+	a.complete = true
 	a.result = e.Result
 	a.action = e.Action
 	a.results[e.Action] = e.Result
 }
+
 func (a *app) stopVoice() {
 	if a.voice != nil {
 		a.voice()
@@ -101,6 +109,7 @@ func (a *app) stopVoice() {
 	a.progress = ""
 	a.speechError = ""
 }
+
 func (a *app) stop() {
 	if a.request != nil {
 		a.request()
@@ -108,12 +117,14 @@ func (a *app) stop() {
 	}
 	a.stopVoice()
 }
+
 func (a *app) run(name string, force bool) {
 	text, s := a.source, a.cfg
 	if strings.TrimSpace(text) == "" || !force && a.action == name && (a.request != nil || a.voice != nil) {
 		return
 	}
 	a.stop()
+	a.complete = false
 	a.action = name
 	a.notice = ""
 	a.result = ""
@@ -122,6 +133,7 @@ func (a *app) run(name string, force bool) {
 		return
 	}
 	if cached, ok := a.results[name]; ok && !force {
+		a.complete = true
 		a.result = cached
 		return
 	}
@@ -152,11 +164,13 @@ func (a *app) run(name string, force bool) {
 				a.notice = err.Error()
 				return
 			}
+			a.complete = true
 			a.results[name] = a.result
 			a.record(name, text, a.result)
 		})
 	}()
 }
+
 func (a *app) say(text string, full bool) {
 	a.stopVoice()
 	a.spoken = text

@@ -51,6 +51,7 @@ func post(ctx context.Context, h *http.Client, dest, key string, headers map[str
 	}
 	return resp.Body, nil
 }
+
 func stream(ctx context.Context, h *http.Client, s settings, action, text string, emit func(string)) error {
 	r, err := post(ctx, h, strings.TrimRight(s.Base, "/")+"/v1/messages", s.Token, map[string]string{"Anthropic-Version": "2023-06-01"}, object{
 		"model": s.Model, "stream": true, "max_tokens": 4096, "system": prompts[action] + " Use plain text without Markdown.", "messages": []object{{"role": "user", "content": text}},
@@ -117,6 +118,7 @@ func synthesize(ctx context.Context, h *http.Client, s settings, text string) ([
 	}
 	d := json.NewDecoder(bytes.NewReader(raw))
 	var sound []byte
+	complete := false
 	for {
 		var frame struct {
 			Code int
@@ -129,9 +131,13 @@ func synthesize(ctx context.Context, h *http.Client, s settings, text string) ([
 		if err != nil || frame.Code != 0 && frame.Code != 20000000 {
 			return nil, bad
 		}
+		if complete {
+			return nil, bad
+		}
+		complete = frame.Code == 20000000
 		sound = append(sound, frame.Data...)
 	}
-	if len(sound) == 0 {
+	if !complete || len(sound) == 0 {
 		return nil, bad
 	}
 	return sound, nil

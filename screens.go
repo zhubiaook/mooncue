@@ -3,11 +3,13 @@ package main
 import (
 	"context"
 	"encoding/json"
-	"github.com/egoist/mygo"
-	"github.com/egoist/mygo/ui"
+	"errors"
 	"io"
 	"os"
 	"strings"
+
+	"github.com/egoist/mygo"
+	"github.com/egoist/mygo/ui"
 )
 
 func (a *app) settings() {
@@ -16,21 +18,48 @@ func (a *app) settings() {
 	a.preview = nil
 	a.formMessage = ""
 }
+
 func (a *app) saveSettings() {
+	a.draft = a.draft.normalized()
 	if err := a.draft.validate(a.cfg); err != nil {
 		a.formMessage = err.Error()
 		return
 	}
-	b, _ := json.Marshal(a.draft)
-	if mygo.Secrets.Set(storeKey, b) != nil {
-		a.formMessage = "Unable to save to Keychain."
-		return
-	}
+	s := a.draft
 	a.stop()
-	a.cfg = a.draft
-	a.notice = ""
-	a.page = ""
+	a.saving = true
+	go func() {
+		b, _ := json.Marshal(s)
+		err := mygo.Secrets.Set(storeKey, b)
+		a.w.Update(func() {
+			a.saving = false
+			if err != nil {
+				a.formMessage = "Unable to save to Keychain."
+				return
+			}
+			if s.Base != a.cfg.Base || s.Model != a.cfg.Model || s.Token != a.cfg.Token {
+				clear(a.results)
+			}
+			a.cfg = s
+			a.notice = ""
+			a.page = ""
+		})
+	}()
 }
+
+func readSettingsFile(path string, old settings) (settings, error) {
+	f, e := os.Open(path)
+	if e != nil {
+		return old, errors.New("Unable to open settings file.")
+	}
+	defer f.Close()
+	data, e := io.ReadAll(io.LimitReader(f, (1<<20)+1))
+	if e != nil || len(data) > 1<<20 {
+		return old, errors.New("Unable to read settings. Choose a file under 1 MB.")
+	}
+	return importSettings(data, old)
+}
+
 func (a *app) importFile() {
 	paths, err := mygo.Dialog.Open(mygo.OpenDialogOptions{Title: "Import MoonCLI settings"})
 	if err != nil {
@@ -40,28 +69,26 @@ func (a *app) importFile() {
 	if len(paths) == 0 {
 		return
 	}
-	f, e := os.Open(paths[0])
-	if e != nil {
-		a.formMessage = "Unable to read file."
-		return
-	}
-	defer f.Close()
-	data, e := io.ReadAll(io.LimitReader(f, 1<<20))
-	if e != nil {
-		a.formMessage = "Unable to read file."
-		return
-	}
-	s, e := importSettings(data, a.cfg)
-	if e != nil {
-		a.formMessage = e.Error()
-		return
-	}
-	a.preview = &s
-	a.formMessage = ""
+	a.stop()
+	old := a.cfg
+	a.saving = true
+	go func() {
+		s, e := readSettingsFile(paths[0], old)
+		a.w.Update(func() {
+			a.saving = false
+			if e != nil {
+				a.formMessage = e.Error()
+				return
+			}
+			a.preview = &s
+			a.formMessage = ""
+		})
+	}()
 }
+
 func (a *app) testService(voice bool) {
-	s := a.draft
-	if err := s.validate(a.cfg); err != nil {
+	s := a.draft.normalized()
+	if err := s.validateService(a.cfg, voice); err != nil {
 		a.formMessage = err.Error()
 		return
 	}
@@ -86,6 +113,10 @@ func (a *app) testService(voice bool) {
 			}
 			cancel()
 			a.request = nil
+			if s != a.draft.normalized() {
+				a.formMessage = ""
+				return
+			}
 			if err != nil {
 				a.formMessage = err.Error()
 			} else {
@@ -94,6 +125,7 @@ func (a *app) testService(voice bool) {
 		})
 	}()
 }
+
 func field(c *ui.Context, name string, v *string, secret bool) {
 	ui.Text(c, name).FontSize(13).TextColor(c.Theme().TextMuted)
 	e := ui.TextInput(c, v).Label(name).FillWidth().Height(40).Radius(10).FontSize(16)
@@ -101,17 +133,33 @@ func field(c *ui.Context, name string, v *string, secret bool) {
 		e.Password()
 	}
 }
+
 func section(c *ui.Context, name string, card ui.Color, fn func()) {
 	ui.Column(c).FillWidth().Radius(16).Background(card).Padding(14).Gap(9).Children(func() {
 		ui.Text(c, name).FontSize(18).Bold()
 		fn()
 	})
 }
+
 func toggle(c *ui.Context, name string, v *bool) {
 	ui.Row(c).FillWidth().AlignItems(ui.Center).Children(func() { ui.Text(c, name).Grow(1); ui.Switch(c, v).Label(name) })
 }
+
 func (a *app) secondary(c *ui.Context, card ui.Color) {
+	if a.saving {
+		ui.Text(c, "Updating settings…")
+		return
+	}
 	config := a.page == "Settings"
+	before := a.draft
+	defer func() {
+		if config && a.draft != before {
+			a.formMessage = ""
+			if a.request != nil {
+				a.stop()
+			}
+		}
+	}()
 	ui.Row(c).FillWidth().AlignItems(ui.Center).Gap(12).Children(func() {
 		chip(c, "Back", func() {
 			if config {
@@ -176,6 +224,7 @@ func (a *app) secondary(c *ui.Context, card ui.Color) {
 		})
 	})
 }
+
 func (a *app) historyView(c *ui.Context, card ui.Color) {
 	ui.TextInput(c, &a.search).Label("Search").Placeholder("Search history").Height(42).FillWidth()
 	ui.Row(c).Wrap().Gap(5).Children(func() {
@@ -201,7 +250,7 @@ func (a *app) historyView(c *ui.Context, card ui.Color) {
 			break
 		}
 		n++
-		section(c.Key(i), e.Action, card, func() {
+		section(c.Key(e.ID), e.Action, card, func() {
 			ui.Text(c, e.Source).Bold().MaxLines(2).FillWidth()
 			ui.Text(c, strings.TrimSpace(e.Result)).MaxLines(3).FillWidth()
 			ui.Row(c).Gap(5).Children(func() {

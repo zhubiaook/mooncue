@@ -16,6 +16,7 @@ func TestImport(t *testing.T) {
 		}
 	}
 }
+
 func TestVoiceOnly(t *testing.T) {
 	s, err := importSettings([]byte(`{"env":{"VOLCENGINE_TTS_API_KEY":"dummy","VOLCENGINE_TTS_RESOURCE_ID":"r","VOLCENGINE_TTS_VOICE_TYPE":"v"}}`), defaults())
 	if err != nil || !s.voiceReady() || s.modelReady() || s.Endpoint != endpoint {
@@ -48,5 +49,28 @@ func TestVoiceOnly(t *testing.T) {
 	s.Gap = "-1"
 	if s.validate(d) == nil {
 		t.Fatal("negative gap")
+	}
+}
+
+func TestIndependentServiceValidation(t *testing.T) {
+	s := defaults()
+	s.Base = "https://text.example"
+	s.Endpoint = "bad"
+	s.Count = "101"
+	if err := s.validateService(defaults(), false); err != nil {
+		t.Fatal(err)
+	}
+	s.Base = "bad"
+	s.Endpoint = ""
+	if s.normalized().Endpoint != endpoint || s.normalized().validateService(defaults(), true) != nil {
+		t.Fatal("default speech endpoint unavailable")
+	}
+	s = defaults()
+	s.Base = "https://text.example"
+	s.Token = "demo"
+	d := s
+	d.Base = "https://other.example"
+	if d.validateService(s, false) == nil {
+		t.Fatal("attempted to reuse a credential with another host")
 	}
 }

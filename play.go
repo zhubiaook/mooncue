@@ -5,11 +5,12 @@ import (
 	"crypto/sha256"
 	"errors"
 	"fmt"
-	"github.com/egoist/mygo/audio"
-	_ "github.com/egoist/mygo/audio/mp3"
 	"moondemo/modules/playback"
 	"runtime"
 	"time"
+
+	"github.com/egoist/mygo/audio"
+	_ "github.com/egoist/mygo/audio/mp3"
 )
 
 type player interface {
@@ -72,6 +73,7 @@ func repeat(ctx context.Context, p player, end <-chan struct{}, opts playOptions
 	}
 	return nil
 }
+
 func play(ctx context.Context, s settings, text, dir string, opt playOptions, toggle <-chan bool, progress func(int), fresh bool) error {
 	key := fmt.Sprintf("%x", sha256.Sum256([]byte(s.Endpoint+"\x00"+s.Resource+"\x00"+s.Voice+"\x00"+text)))
 	var b []byte

@@ -1,9 +1,10 @@
 package main
 
 import (
+	"strings"
+
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/ui"
-	"strings"
 )
 
 func (a *app) output(c *ui.Context, card ui.Color) {
@@ -56,7 +57,7 @@ func (a *app) output(c *ui.Context, card ui.Color) {
 		return
 	}
 	section(c, a.action, card, func() {
-		if a.request != nil || a.notice != "" || a.action == speak {
+		if !a.complete || a.action == speak {
 			ui.Text(c, a.result).FontSize(17).FillWidth().Selectable()
 			return
 		}
@@ -96,6 +97,7 @@ func (a *app) output(c *ui.Context, card ui.Color) {
 		chip(c, "Regenerate", func() { a.run(a.action, true) })
 	})
 }
+
 func (a *app) snippet(c *ui.Context, text string, share, use bool) {
 	ui.Text(c, text).Selectable().FillWidth().FontSize(18)
 	ui.Row(c).Gap(5).Children(func() {
