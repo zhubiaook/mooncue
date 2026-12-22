@@ -39,7 +39,7 @@ func TestScrollEndsAboveSystemInset(t *testing.T) {
 			a := newApp()
 			a.page = page
 			last := "Regenerate"
-			maxGap := float32(38)
+			maxCenterDistance := float32(38)
 			switch page {
 			case "History":
 				a.limit = 25
@@ -47,11 +47,11 @@ func TestScrollEndsAboveSystemInset(t *testing.T) {
 					a.past.add(lookup, "queue", "A line.")
 				}
 				last = "Clear History"
-				maxGap = 24
+				maxCenterDistance = 24
 			case "Settings":
 				a.settings()
 				last = "Save History"
-				maxGap = 30
+				maxCenterDistance = 30
 			default:
 				a.action = translate
 				if page == ask {
@@ -66,7 +66,7 @@ func TestScrollEndsAboveSystemInset(t *testing.T) {
 				edge := 852 - inset
 				tt.Scroll(180, edge-40, 0, 5000)
 				r, ok := tt.Find(last)
-				if !ok || r.H <= 0 || r.Y+r.H > edge || r.Y+r.H/2 < edge-maxGap {
+				if !ok || r.H <= 0 || r.Y+r.H > edge || r.Y+r.H/2 < edge-maxCenterDistance {
 					t.Errorf("%s end at %v with safe edge %v", last, r, edge)
 				}
 			}
@@ -92,5 +92,40 @@ func TestHeaderPressFeedback(t *testing.T) {
 	tt.FingerUp(r.X+22, r.Y+22)
 	if a.page != "History" {
 		t.Fatal("failed to open History")
+	}
+}
+
+func TestReadingViewportFollowsContent(t *testing.T) {
+	for _, action := range []string{translate, ask} {
+		t.Run(action, func(t *testing.T) {
+			a := newApp()
+			if action == ask {
+				a.openAsk()
+			}
+			a.action, a.complete = action, true
+			tt := ui.NewTester(a.view, 320, 740)
+			tt.SetInsets(44, 0, 34, 0)
+			for _, dark := range []bool{false, true} {
+				tt.SetDark(dark)
+				a.result = "Short answer."
+				tt.Frame()
+				button, ok := tt.Find("Regenerate")
+				if !ok || button.H == 0 {
+					t.Fatal("missing final control")
+				}
+				// The card starts at x=14, and text starts at x=28. Sample the
+				// padding between them to avoid depending on fonts or theme colors.
+				frame := tt.Image()
+				if frame.At(20, int(button.Y+button.H)+50) != frame.At(5, int(button.Y+button.H)+50) {
+					t.Fatal("short card expanded below its controls")
+				}
+				a.result = strings.Repeat("A longer answer. ", 120)
+				tt.Frame()
+				frame = tt.Image()
+				if frame.At(20, 739) == frame.At(5, 739) {
+					t.Fatal("long card stopped above the bottom edge")
+				}
+			}
+		})
 	}
 }

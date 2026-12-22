@@ -43,3 +43,5 @@ With the keyboard open, the visible edge above the suggestion bar was y = 516. X
 The [vector mark](../../../resources/moon.svg) supplies the header silhouette. The [app icon](../../../resources/icon.png) uses the same path in white, scaled by 0.78 and translated by (11, 10) in a 100-unit square. Its linear gradient runs from (12%, 0%) to (85%, 100%) with stops #2696FF at 0%, #275BF1 at 52% and #4130C8 at 100%.
 
 The normal development build passed the Home and Ask regression. The [installed Moon Dev icon](../../../docs/verification/space-installed.png) displayed the new mark on the simulator Home Screen.
+
+The narrow-width Home and Ask regression samples the rendered card padding in both appearances. A short card ends below its controls without filling the viewport. A long card reaches the last screen pixel under the gesture inset.
