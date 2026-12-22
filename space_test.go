@@ -12,7 +12,7 @@ func TestHomeNavigationTargets(t *testing.T) {
 		a := newApp()
 		tt := ui.NewTester(a.view, int(w), 852)
 		tt.SetInsets(59, 0, 34, 0)
-		if tt.HasText("Moon") {
+		if tt.HasText("MoonCue") {
 			t.Error("unexpected title")
 		}
 		input, _ := tt.Find("Source text")

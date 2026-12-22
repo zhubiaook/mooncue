@@ -1,6 +1,6 @@
 # Domain docs
 
-Moondemo has one domain context. Before exploring the code, read
+MoonCue has one domain context. Before exploring the code, read
 `GLOSSARY.md` at the repo root and relevant architecture decision
 records (ADRs) in `docs/adr/`.
 

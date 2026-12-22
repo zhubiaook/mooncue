@@ -1,4 +1,4 @@
-module moondemo
+module mooncue
 
 go 1.27.5
 

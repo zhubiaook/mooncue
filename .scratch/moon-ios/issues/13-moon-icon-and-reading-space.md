@@ -4,7 +4,7 @@ Status: ready-for-agent
 
 Resolution: Implemented and verified.
 
-Implement the [Moon identity and compact header](../spec.md#moon-identity-and-compact-header) and [bottom scrolling](../spec.md#bottom-scrolling) with MyGo Native UI.
+Implement the [Moon identity and compact header](../spec.md#mooncue-identity-and-compact-header) and [bottom scrolling](../spec.md#bottom-scrolling) with MyGo Native UI.
 
 ## Acceptance checks
 
@@ -40,7 +40,7 @@ Go UI tests cover 320 and 393 pt widths, touch feedback, navigation and inset ch
 
 With the keyboard open, the visible edge above the suggestion bar was y = 516. XCUITest measured the bottom of Regenerate at y = 496 on Home and Ask, Clear History at y = 510 and the last Settings label at y = 496. The isolated test exercised Clear History and cancelled the confirmation. It changed the Save History draft without saving it.
 
-The [vector mark](../../../resources/moon.svg) supplies the header silhouette. The [app icon](../../../resources/icon.png) uses the same path in white, scaled by 0.78 and translated by (11, 10) in a 100-unit square. Its linear gradient runs from (12%, 0%) to (85%, 100%) with stops #2696FF at 0%, #275BF1 at 52% and #4130C8 at 100%.
+The [vector mark](../../../resources/mooncue.svg) supplies the header silhouette. The [app icon](../../../resources/icon.png) uses the same path in white, scaled by 0.78 and translated by (11, 10) in a 100-unit square. Its linear gradient runs from (12%, 0%) to (85%, 100%) with stops #2696FF at 0%, #275BF1 at 52% and #4130C8 at 100%.
 
 The normal development build passed the Home and Ask regression. The [installed Moon Dev icon](../../../docs/verification/space-installed.png) displayed the new mark on the simulator Home Screen.
 

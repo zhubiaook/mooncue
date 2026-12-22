@@ -12,7 +12,7 @@ import (
 	"github.com/egoist/mygo"
 )
 
-const storeKey = "moon.settings.v1"
+const storeKey = "mooncue.settings.v1"
 
 // A result target identifies one control even when two lines have identical text.
 type resultTarget struct {

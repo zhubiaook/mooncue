@@ -103,7 +103,7 @@ func (a *app) testService(voice bool) {
 	go func() {
 		var err error
 		if voice {
-			err = play(ctx, s, "Welcome to Moon.", "", playOptions{1, 0, 1}, nil, func(int) {}, true)
+			err = play(ctx, s, "Welcome to MoonCue.", "", playOptions{1, 0, 1}, nil, func(int) {}, true)
 		} else {
 			err = stream(ctx, client, s, ask, "Reply with OK.", func(string) {})
 		}

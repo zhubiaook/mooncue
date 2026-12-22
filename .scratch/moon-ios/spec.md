@@ -1,6 +1,12 @@
-# Moon for iPhone
+# MoonCue for iPhone
 
-Moon 1.0.0 targets personal use on iPhone. For a configured user with paste access, copying text in another app, opening Moon, and tapping one Home action should be enough to start work. No extra submission or mode selection is required.
+MoonCue 1.0.0 targets personal use on iPhone. For a configured user with paste access, copying text in another app, opening MoonCue, and tapping one Home action should be enough to start work. No extra submission or mode selection is required.
+
+## Product and project name
+
+Use **MoonCue** for the app and **mooncue** for the project directory and Go module. MyGo adds the development suffix to produce MoonCue Dev and `com.slynxes.mooncue.dev`. Use `mooncue.settings.v1` for settings. Start with fresh settings, history, favorites and speech cache. Leave earlier installations and their data untouched.
+
+Keep the existing crescent and speech bubble mark. MoonCLI remains the independent command-line project and the source of imported settings. Preserve its name and import format.
 
 ## Language
 
@@ -10,7 +16,7 @@ Use English throughout the project and app, including identifiers, comments, doc
 
 The four Home actions share one editable source text field and one results area. Tapping an action runs it immediately. Stream text results as they arrive.
 
-Show the Moon mark at the top left and icon-only Ask, History, and Settings controls at the top right. Start the Home input at two lines, grow to six lines, then scroll internally. Keep Paste and Clear inside the input area. Keep the four buttons in this fixed order from left to right: Look Up, Translate, Check, Speak. Give the remaining space to scrollable, selectable results. Reclaim space when the keyboard closes. Open secondary screens from the header and omit a bottom navigation bar.
+Show the MoonCue mark at the top left and icon-only Ask, History, and Settings controls at the top right. Start the Home input at two lines, grow to six lines, then scroll internally. Keep Paste and Clear inside the input area. Keep the four buttons in this fixed order from left to right: Look Up, Translate, Check, Speak. Give the remaining space to scrollable, selectable results. Reclaim space when the keyboard closes. Open secondary screens from the header and omit a bottom navigation bar.
 
 | Action | MoonCLI | Behavior |
 | --- | --- | --- |
@@ -21,12 +27,12 @@ Show the Moon mark at the top left and icon-only Ask, History, and Settings cont
 
 Use lightweight local rules to highlight a likely action without moving the buttons. For example, suggest Look Up for a single English word. Leave the choice to the user when uncertain. Never send text to a provider to select an action.
 
-### Moon identity and compact header
+### MoonCue identity and compact header
 
 Combine a crescent moon and a speech bubble into one original, simple silhouette. Keep it recognizable at small sizes without lettering. Use the same geometry for both assets.
 
 - For the iOS Home Screen, replace the generic ring in `resources/icon.png` with a 1024 × 1024 opaque square icon. Place a white mark on a blue-to-indigo gradient. Let iOS mask the corners.
-- In the Home header, replace the large Moon title with a 24–26 pt monochrome mark on a transparent background. Adapt contrast in both appearances. The mark has no tap action. Retain Moon as the app name.
+- In the Home header, use a 24–26 pt monochrome mark on a transparent background. Adapt contrast in both appearances. The mark has no tap action.
 - Keep the three navigation controls on one row. Use a question mark in a speech bubble for Ask, a counterclockwise clock for History and a gear for Settings. Match the outline style of the Home actions. Omit visible labels, borders and resting button backgrounds. Preserve pressed feedback, separate touch targets of at least 44 × 44 pt, and the English accessibility names Ask, History and Settings.
 - Reduce the space above and below the Home header while respecting the top safe area. Preserve the existing input, action row, navigation behavior and secondary page headings.
 
@@ -53,7 +59,7 @@ Use dark gray icons on white for idle actions, blue icons on pale blue for sugge
 
 ## Temporary questions
 
-Ask (`q`) has a separate page. Moon opens on Home. Only an explicit tap on Ask opens the page. The tap navigates without submitting a question. Home suggestions never open or recommend Ask, even when the source text ends with a question mark.
+Ask (`q`) has a separate page. MoonCue opens on Home. Only an explicit tap on Ask opens the page. The tap navigates without submitting a question. Home suggestions never open or recommend Ask, even when the source text ends with a question mark.
 
 Open Ask with a blank, focused question field and the keyboard visible. Provide Paste, Clear, and Send. Never read the clipboard automatically on this page, even when Auto Paste is enabled. Send submits only the current question. Replace the previous answer with a concise streamed answer in the question’s language unless instructed otherwise.
 
@@ -103,7 +109,7 @@ Volume ranges from 0 to 10 with a default gain of 1. Allow a zero or positive re
 
 Auto Paste applies only to Home. Try to fill the Home input with clipboard text on launch. When the app returns to the foreground, only import newly copied text. Protect manual edits. Keep a Paste button available and allow typing if iOS denies clipboard access. Filling the field never submits text or starts playback.
 
-Defer receiving text through an iOS Share Extension until after the first release. Users can still share results from Moon.
+Defer receiving text through an iOS Share Extension until after the first release. Users can still share results from MoonCue.
 
 ## Appearance and history
 
@@ -129,7 +135,7 @@ Import the string values from the `env` object in MoonCLI's `settings.json`. Map
 
 Preview destination hosts and mask credentials before applying an import. Canceling or failing validation leaves existing settings unchanged. Keep credentials in Keychain and out of logs and history. Changing a host must never silently send an existing key to the new host.
 
-Use development distribution with display name Moon, version 1.0.0, and bundle identifier `com.slynxes.moondemo`. Follow the decisions to [prefer MyGo Native UI](../../docs/adr/0001-prefer-mygo-native-ui.md) and [connect directly to providers](../../docs/adr/0002-connect-to-providers-directly.md). Keep MoonCLI independently usable.
+Use development distribution with display name MoonCue, version 1.0.0, and bundle identifier `com.slynxes.mooncue`. Follow the decisions to [prefer MyGo Native UI](../../docs/adr/0001-prefer-mygo-native-ui.md) and [connect directly to providers](../../docs/adr/0002-connect-to-providers-directly.md). Keep MoonCLI independently usable.
 
 ## Delivery and acceptance
 
@@ -148,3 +154,4 @@ Tickets 01–09 document the original build. Ticket 10 supersedes the original f
 11. [Compact Home controls and result cards](issues/11-compact-controls.md)
 12. [Improve Look Up reading and playback](issues/12-lookup-reading.md)
 13. [Create the Moon icon and expand reading space](issues/13-moon-icon-and-reading-space.md)
+14. [Unify the app and project under MoonCue](issues/14-mooncue-identity.md)

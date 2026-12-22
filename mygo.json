@@ -1,6 +1,6 @@
 {
-  "name": "Moon",
-  "identifier": "com.slynxes.moondemo",
+  "name": "MoonCue",
+  "identifier": "com.slynxes.mooncue",
   "version": "1.0.0",
   "out": "build",
   "ios": { "distribution": "development", "backgroundModes": ["audio"] },

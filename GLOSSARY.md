@@ -1,6 +1,6 @@
-# Moon
+# MoonCue
 
-Moon helps people translate between Chinese and English, learn vocabulary, check English sentences, ask questions, and listen to text.
+MoonCue helps people translate between Chinese and English, learn vocabulary, check English sentences, ask questions, and listen to text.
 
 ## Language
 

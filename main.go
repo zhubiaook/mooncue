@@ -2,7 +2,7 @@ package main
 
 import (
 	"log"
-	"moondemo/modules/playback"
+	"mooncue/modules/playback"
 	"runtime"
 	"strings"
 	"time"
@@ -84,7 +84,7 @@ func (a *app) view(c *ui.Context) {
 	}
 	ui.Column(c.Key("page-"+a.page)).Fill().Padding(top, pagePadding, 0, pagePadding).Gap(gap).Children(func() {
 		if a.loading {
-			ui.Text(c, "Opening Moon…").TextColor(t.TextMuted)
+			ui.Text(c, "Opening MoonCue…").TextColor(t.TextMuted)
 			return
 		}
 		if a.page == ask {
@@ -115,7 +115,7 @@ func main() {
 	a := newApp()
 	mygo.App.WhenReady(func() {
 		a.loading = true
-		a.w = mygo.NewWindow(mygo.WindowOptions{Title: "Moon", Width: 410, Height: 820, Content: ui.View(a.view)})
+		a.w = mygo.NewWindow(mygo.WindowOptions{Title: "MoonCue", Width: 410, Height: 820, Content: ui.View(a.view)})
 		mygo.App.OnDidBecomeActive(func() { a.inactive = false; a.w.Update(a.activate) })
 		mygo.App.OnDidResignActive(func() { a.inactive = true })
 		if runtime.GOOS == "ios" {

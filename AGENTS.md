@@ -10,7 +10,7 @@ Use the five default triage labels in each issue’s `Status:` line. See `docs/a
 
 ### Domain docs
 
-Moondemo uses a single-context layout with `GLOSSARY.md` and `docs/adr/`. See `docs/agents/domain.md`.
+MoonCue uses a single-context layout with `GLOSSARY.md` and `docs/adr/`. See `docs/agents/domain.md`.
 
 ## Project language
 
