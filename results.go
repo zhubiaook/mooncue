@@ -5,6 +5,7 @@ import (
 	"time"
 
 	"github.com/egoist/mygo"
+	"github.com/egoist/mygo/transfer"
 	"github.com/egoist/mygo/ui"
 )
 
@@ -29,7 +30,7 @@ func (a *app) output(c *ui.Context, card ui.Color) {
 				default:
 				}
 			})
-			chip(c, "Restart", func() { a.say(a.spoken, a.speaker) })
+			chip(c, "Restart", func() { a.say(a.audioTarget) })
 			chip(c, "Stop audio", a.stopVoice)
 		})
 	}
@@ -46,7 +47,7 @@ func (a *app) output(c *ui.Context, card ui.Color) {
 				chip(c, "Retry", func() { a.run(a.action, true) })
 			}
 			if showAudioError && a.cfg.voiceReady() {
-				chip(c, "Retry audio", func() { a.say(a.spoken, a.speaker) })
+				chip(c, "Retry audio", func() { a.say(a.audioTarget) })
 			}
 			chip(c, "Open Settings", a.settings)
 		})
@@ -55,7 +56,7 @@ func (a *app) output(c *ui.Context, card ui.Color) {
 		ui.Textf(c, "%s plays  ·  %ss interval  ·  %s× volume", a.cfg.Count, a.cfg.Gap, a.cfg.Gain).TextColor(c.Theme().TextMuted)
 		chip(c, "Playback Settings", a.settings)
 	}
-	if a.result == "" && !(a.action == lookup && (a.request != nil || a.voice != nil)) {
+	if a.result == "" && a.action != lookup {
 		return
 	}
 	section(c, "", card, func() {
@@ -69,7 +70,7 @@ func (a *app) output(c *ui.Context, card ui.Color) {
 			ui.Text(c, a.result).FontSize(17).FillWidth().Selectable()
 			return
 		case a.action == ask:
-			a.snippet(c, 1, a.result)
+			a.snippet(c, resultTarget{1, a.result})
 		default:
 			for i, raw := range strings.Split(a.result, "\n") {
 				line := strings.TrimSpace(raw)
@@ -79,9 +80,9 @@ func (a *app) output(c *ui.Context, card ui.Color) {
 				rewrite, ok := strings.CutPrefix(line, "Rewrite:")
 				switch {
 				case a.action == translate:
-					a.snippet(c, i+1, line)
+					a.snippet(c, resultTarget{i + 1, line})
 				case a.action == check && ok:
-					a.snippet(c, i+1, strings.TrimSpace(rewrite))
+					a.snippet(c, resultTarget{i + 1, strings.TrimSpace(rewrite)})
 				default:
 					ui.Text(c.Key(i+1), line).FillWidth().FontSize(17).Selectable()
 				}
@@ -91,23 +92,30 @@ func (a *app) output(c *ui.Context, card ui.Color) {
 	})
 }
 
+const resultTargetSize = 44
+
 var copyIcon = outline("M8 8 H20 V21 H8 Z M15 5 V3 H3 V16 H5")
 var shareIcon = outline("M12 15 V3 M7 8 L12 3 L17 8 M6 11 H4 V21 H20 V11 H18")
 
 func resultButton(c *ui.Context, label string, icon *ui.SVG, fn func()) {
-	ui.ButtonBase(c.Key(label)).Label(label).Size(44, 44).OnClick(fn).Children(func() {
+	ui.ButtonBase(c.Key(label)).Label(label).Size(resultTargetSize, resultTargetSize).OnClick(fn).Children(func() {
 		ui.Icon(c, icon).Size(22, 22).TextColor(c.Theme().TextMuted)
 	})
 }
 
-func (a *app) copyButton(c *ui.Context, id int, text string) {
+func (a *app) copyButton(c *ui.Context, target resultTarget) {
+	id, text := target.id, target.text
 	icon := copyIcon
 	if d := time.Until(a.copiedUntil); a.copied == id && d > 0 {
 		icon = actionIcons[check]
 		c.After(d)
 	}
 	resultButton(c, "Copy", icon, func() {
-		mygo.Clipboard.WriteText(text)
+		if err := mygo.Clipboard.Write(transfer.TextData(text)); err != nil {
+			a.copied = 0
+			c.Toast("Could not copy text.")
+			return
+		}
 		a.copied, a.copiedUntil = id, time.Now().Add(time.Second)
 		if a.action != ask {
 			a.lastPaste = text
@@ -118,11 +126,12 @@ func (a *app) copyButton(c *ui.Context, id int, text string) {
 	})
 }
 
-func (a *app) snippet(c *ui.Context, id int, text string) {
+func (a *app) snippet(c *ui.Context, target resultTarget) {
+	id, text := target.id, target.text
 	ui.Text(c.Key(id), text).Selectable().FillWidth().FontSize(18)
 	ui.Row(c.Key(-id)).AlignItems(ui.Center).Children(func() {
-		a.listen(c, id, "Listen", text)
-		a.copyButton(c, id, text)
+		a.listen(c, "Listen", target)
+		a.copyButton(c, target)
 		if a.action == check {
 			chip(c, "Use", func() { a.edit(text) })
 			return
@@ -135,14 +144,14 @@ func (a *app) snippet(c *ui.Context, id int, text string) {
 	})
 }
 
-func (a *app) listen(c *ui.Context, id int, label, text string) {
-	active := a.voice != nil && a.speaker == id
-	ui.ButtonBase(c.Key(label)).Label(label).AccessSelected(active).Size(44, 44).OnClick(func() {
+func (a *app) listen(c *ui.Context, label string, target resultTarget) {
+	active := a.voice != nil && a.audioTarget.id == target.id
+	ui.ButtonBase(c.Key(label)).Label(label).AccessSelected(active).Size(resultTargetSize, resultTargetSize).OnClick(func() {
 		if active {
 			a.stopVoice()
 			return
 		}
-		a.say(text, id)
+		a.say(target)
 	}).Children(func() {
 		if active && a.preparing {
 			ui.Spinner(c).Size(20, 20)
@@ -165,10 +174,10 @@ func (a *app) audioToast(c *ui.Context) {
 		return
 	}
 	c.After(remaining)
-	ui.Row(c.Key("audio-error")).Absolute().Left(14).Right(14).Top(10).AlignItems(ui.Center).Gap(6).Padding(10).Radius(16).Background(ui.Hex("#263449")).Children(func() {
+	ui.Row(c.Key("audio-error")).Absolute().Left(pagePadding).Right(pagePadding).Top(10).AlignItems(ui.Center).Gap(6).Padding(10).Radius(16).Background(ui.Hex("#263449")).Children(func() {
 		ui.Text(c, a.speechError).Width(0).Grow(1).FontSize(15).TextColor(ui.Hex("#FFFFFF"))
 		if a.cfg.voiceReady() {
-			chip(c, "Retry audio", func() { a.say(a.spoken, a.speaker) })
+			chip(c, "Retry audio", func() { a.say(a.audioTarget) })
 		} else {
 			chip(c, "Open Settings", func() { a.stopVoice(); a.settings() })
 		}

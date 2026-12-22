@@ -12,6 +12,8 @@ import (
 	"github.com/egoist/mygo/ui"
 )
 
+const pagePadding = 14
+
 const (
 	translate = "Translate"
 	lookup    = "Look Up"
@@ -69,7 +71,7 @@ func (a *app) view(c *ui.Context) {
 	if a.page == "" {
 		gap -= actionInset
 	}
-	ui.Column(c.Key("page-" + a.page)).Fill().Background(bg).Padding(14).Gap(gap).Children(func() {
+	ui.Column(c.Key("page-" + a.page)).Fill().Background(bg).Padding(pagePadding).Gap(gap).Children(func() {
 		if a.loading {
 			ui.Text(c, "Opening Moon…").TextColor(t.TextMuted)
 			return

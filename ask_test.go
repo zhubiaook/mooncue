@@ -163,7 +163,7 @@ func TestAskRetryAudio(t *testing.T) {
 		tt.Frame()
 	}
 	a.closeAsk()
-	if a.spoken != "" {
+	if a.audioTarget.text != "" {
 		t.Fatal("answer retained after Back")
 	}
 }

@@ -134,8 +134,10 @@ func field(c *ui.Context, name string, v *string, secret bool) {
 	}
 }
 
+const cardPadding = 14
+
 func section(c *ui.Context, name string, card ui.Color, fn func()) {
-	ui.Column(c).FillWidth().Radius(16).Background(card).Padding(14).Gap(9).Children(func() {
+	ui.Column(c).FillWidth().Radius(16).Background(card).Padding(cardPadding).Gap(9).Children(func() {
 		if name != "" {
 			ui.Text(c, name).FontSize(18).Bold()
 		}

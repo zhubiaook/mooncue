@@ -93,9 +93,9 @@ func TestScrolledReadingDuringPlayback(t *testing.T) {
 					t.Fatalf("changed from %v to %v", before, r)
 				}
 			}
-			a.speaker = 1
+			a.audioTarget.id = 1
 			if action == lookup {
-				a.speaker = 2
+				a.audioTarget.id = 2
 			}
 			a.voice = func() {}
 			a.preparing = true
@@ -125,5 +125,38 @@ func TestUnrecognizedLookupLinesSurviveRestore(t *testing.T) {
 	}
 	if a.voice != nil || tt.HasText("Listen") {
 		t.Fatal("restore must remain silent and omit empty shortcuts")
+	}
+}
+
+func TestInterruptedLookupKeepsPronunciation(t *testing.T) {
+	a := newApp()
+	a.source, a.action = "queue", lookup
+	a.notice = "The response was interrupted."
+	a.voice = func() {}
+	tt := ui.NewTester(a.view, 393, 759)
+	before, _ := tt.Find("Pronounce")
+	if err := tt.Click("Pronounce"); err != nil {
+		t.Fatal(err)
+	}
+	if after, ok := tt.Find("Pronounce"); !ok || after != before || !tt.HasText("queue") {
+		t.Fatal("lost pronunciation after cancelling", tt.Texts())
+	}
+}
+
+func TestLookupHeaderAfterIntroduction(t *testing.T) {
+	a := newApp()
+	a.restore(entry{Action: lookup, Source: "queue", Result: "Here is the explanation:\nqueue [kjuː] noun\n1. A line."})
+	tt := ui.NewTester(a.view, 393, 759)
+	header, ok := tt.Find("queue [kjuː] noun")
+	intro, _ := tt.Find("Here is the explanation:")
+	speaker, _ := tt.Find("Pronounce")
+	if !ok || header.Y >= intro.Y || header.Y > speaker.Y+speaker.H || header.X+header.W > speaker.X {
+		t.Fatal(header, intro, speaker)
+	}
+	a.complete = false
+	a.result = "que"
+	tt.Frame()
+	if !tt.HasText("que") || !tt.HasText("queue") {
+		t.Fatal("interrupted partial line lost", tt.Texts())
 	}
 }

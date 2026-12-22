@@ -14,28 +14,34 @@ import (
 
 const storeKey = "moon.settings.v1"
 
+// A result target identifies one control even when two lines have identical text.
+type resultTarget struct {
+	id   int // Zero for the source, one-based line number for a snippet.
+	text string
+}
+
 type state struct {
-	copied                        int
-	copiedUntil                   time.Time
-	speechErrorUntil              time.Time
-	cfg, draft                    settings
-	preview                       *settings
-	formMessage                   string
-	results                       map[string]string
-	request, voice                context.CancelFunc
-	speaker                       int // Zero is the headword. Result lines use one-based positions.
-	preparing                     bool
-	pause                         chan bool
-	paused                        bool
-	progress, spoken, speechError string
-	cacheDir                      string
-	past                          history
-	search, filter                string
-	favorites, confirm            bool
-	limit                         int
-	writes                        sync.Mutex
-	lastWrite                     int
-	version                       int
+	copied                int
+	copiedUntil           time.Time
+	speechErrorUntil      time.Time
+	cfg, draft            settings
+	preview               *settings
+	formMessage           string
+	results               map[string]string
+	request, voice        context.CancelFunc
+	audioTarget           resultTarget
+	preparing             bool
+	pause                 chan bool
+	paused                bool
+	progress, speechError string
+	cacheDir              string
+	past                  history
+	search, filter        string
+	favorites, confirm    bool
+	limit                 int
+	writes                sync.Mutex
+	lastWrite             int
+	version               int
 }
 
 func (a *app) load() {
@@ -110,9 +116,8 @@ func (a *app) stopVoice() {
 		a.voice()
 		a.voice = nil
 	}
-	a.speaker = 0
+	a.audioTarget = resultTarget{}
 	a.preparing = false
-	a.spoken = ""
 	a.paused = false
 	a.progress = ""
 	a.speechError = ""
@@ -139,7 +144,7 @@ func (a *app) run(name string, force bool) {
 	a.notice = ""
 	a.result = ""
 	if name == speak {
-		a.say(text, 0)
+		a.say(resultTarget{text: text})
 		return
 	}
 	if cached, ok := a.results[name]; ok && name != ask && !force {
@@ -152,7 +157,7 @@ func (a *app) run(name string, force bool) {
 		return
 	}
 	if name == lookup && s.Pronounce && s.voiceReady() {
-		a.say(text, 0)
+		a.say(resultTarget{text: text})
 	}
 	ctx, cancel := context.WithCancel(context.Background())
 	a.request = cancel
@@ -184,11 +189,11 @@ func (a *app) run(name string, force bool) {
 	}()
 }
 
-func (a *app) say(text string, speaker int) {
+func (a *app) say(target resultTarget) {
 	full := a.action == speak
 	a.stopVoice()
-	a.speaker = speaker
-	a.spoken = text
+	a.audioTarget = target
+	text := target.text
 	s, dir := a.cfg, a.cacheDir
 	temporary := a.action == ask
 	if !s.voiceReady() {
@@ -224,7 +229,7 @@ func (a *app) say(text string, speaker int) {
 			}
 			a.stopVoice()
 			if err != nil {
-				a.spoken, a.speaker = text, speaker
+				a.audioTarget = target
 				a.audioFailure(err.Error())
 				return
 			}

@@ -30,3 +30,4 @@ The user confirmed immediate access to the speaker during streaming and the same
 - Translate, Check and Ask supported cancellation and completed one play with both counts set to three. Speak retained pause, resume, restart and stop. Copy briefly showed a checkmark without moving controls. The simulator pasteboard contained only “She is resilient.”
 - Normal, CGO-disabled and race-enabled Go tests, Go vet and MyGo vet passed.
 - The normal development build passed a separate iPhone 16 Simulator regression for Home targets and Ask navigation and input.
+- After review, regression tests covered interrupted lookups, introductory lines and bracketed IPA. The full Go suite and both simulator builds passed again. Copy feedback now depends on a successful clipboard write.

@@ -72,7 +72,7 @@ func TestCompactResults(t *testing.T) {
 		if !ok || !found || button.X < word.X+word.W || button.Y > word.Y+word.H || button.W < 44 || button.H < 44 {
 			t.Fatalf("word %+v, button %+v", word, button)
 		}
-		if err := tt.Click("Pronounce"); err != nil || a.spoken != a.source || !tt.HasText("A useful definition.") {
+		if err := tt.Click("Pronounce"); err != nil || a.audioTarget.text != a.source || !tt.HasText("A useful definition.") {
 			t.Fatal("failed speech must leave explanation available", err)
 		}
 	}
@@ -103,8 +103,8 @@ func TestLongHeadword(t *testing.T) {
 	if !ok || !found || label.H <= 44 || label.X+label.W > replay.X || replay.X+replay.W > 320 {
 		t.Fatalf("label %+v replay %+v", label, replay)
 	}
-	if err := tt.Click("Listen"); err != nil || a.spoken != "A sentence." {
-		t.Fatal("wrong example", err, a.spoken)
+	if err := tt.Click("Listen"); err != nil || a.audioTarget.text != "A sentence." {
+		t.Fatal("wrong example", err, a.audioTarget.text)
 	}
 }
 
@@ -123,7 +123,7 @@ func TestLookupWithoutHeadword(t *testing.T) {
 		if err := tt.Click(tc.shortcut); err != nil {
 			t.Fatal(err)
 		}
-		if tc.shortcut == "Listen" && a.spoken != "Use a queue." || tc.shortcut == "buffer" && a.source != "buffer" {
+		if tc.shortcut == "Listen" && a.audioTarget.text != "Use a queue." || tc.shortcut == "buffer" && a.source != "buffer" {
 			t.Error("shortcut used the wrong text")
 		}
 	}
