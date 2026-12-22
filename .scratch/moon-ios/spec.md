@@ -10,7 +10,7 @@ Use English throughout the project and app, including identifiers, comments, doc
 
 The four Home actions share one editable source text field and one results area. Tapping an action runs it immediately. Stream text results as they arrive.
 
-Show Moon at the top left and Ask, History, and Settings at the top right. Start the Home input at two lines, grow to six lines, then scroll internally. Keep Paste and Clear inside the input area. Keep the four buttons in this fixed order from left to right: Look Up, Translate, Check, Speak. Give the remaining space to scrollable, selectable results. Reclaim space when the keyboard closes. Open secondary screens from the header and omit a bottom navigation bar.
+Show the Moon mark at the top left and icon-only Ask, History, and Settings controls at the top right. Start the Home input at two lines, grow to six lines, then scroll internally. Keep Paste and Clear inside the input area. Keep the four buttons in this fixed order from left to right: Look Up, Translate, Check, Speak. Give the remaining space to scrollable, selectable results. Reclaim space when the keyboard closes. Open secondary screens from the header and omit a bottom navigation bar.
 
 | Action | MoonCLI | Behavior |
 | --- | --- | --- |
@@ -20,6 +20,21 @@ Show Moon at the top left and Ask, History, and Settings at the top right. Start
 | Speak | `voice` / `vo` | Read the source text aloud with adjustable playback count, interval, and volume. |
 
 Use lightweight local rules to highlight a likely action without moving the buttons. For example, suggest Look Up for a single English word. Leave the choice to the user when uncertain. Never send text to a provider to select an action.
+
+### Moon identity and compact header
+
+Combine a crescent moon and a speech bubble into one original, simple silhouette. Keep it recognizable at small sizes without lettering. Use the same geometry for both assets.
+
+- For the iOS Home Screen, replace the generic ring in `resources/icon.png` with a 1024 × 1024 opaque square icon. Place a white mark on a blue-to-indigo gradient. Let iOS mask the corners.
+- In the Home header, replace the large Moon title with a 24–26 pt monochrome mark on a transparent background. Adapt contrast in both appearances. The mark has no tap action. Retain Moon as the app name.
+- Keep the three navigation controls on one row. Use a question mark in a speech bubble for Ask, a counterclockwise clock for History and a gear for Settings. Match the outline style of the Home actions. Omit visible labels, borders and resting button backgrounds. Preserve pressed feedback, separate touch targets of at least 44 × 44 pt, and the English accessibility names Ask, History and Settings.
+- Reduce the space above and below the Home header while respecting the top safe area. Preserve the existing input, action row, navigation behavior and secondary page headings.
+
+### Bottom scrolling
+
+Let Home results, Ask answers, History and Settings scroll to the bottom edge. Keep horizontal margins. Remove the fixed outer bottom gap so MyGo Native UI can extend vertical scroll views beneath the home indicator. Keep a small trailing gap inside the scrollable content. Use the actual system insets and avoid counting them twice.
+
+At the end of the scroll, the last line and final controls must be fully visible and usable above the gesture area or keyboard. Keep short results at their natural height. Reclaim the space when the keyboard closes.
 
 ### Compact action row
 
@@ -132,3 +147,4 @@ Tickets 01–09 document the original build. Ticket 10 supersedes the original f
 10. [Separate temporary questions from Home](issues/10-temporary-ask.md)
 11. [Compact Home controls and result cards](issues/11-compact-controls.md)
 12. [Improve Look Up reading and playback](issues/12-lookup-reading.md)
+13. [Create the Moon icon and expand reading space](issues/13-moon-icon-and-reading-space.md)

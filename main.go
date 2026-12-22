@@ -61,17 +61,28 @@ func chip(c *ui.Context, label string, fn func()) ui.Element {
 	return ui.Button(c, label).Height(36).Padding(5, 10).Radius(12).FontSize(14).OnClick(fn)
 }
 
+// Reaching the safe bottom lets MyGo extend scrolling under the home
+// indicator. Keep the trailing gap inside the scrollable content.
+func pageScroll(c *ui.Context, key string, gap float32, content func()) {
+	ui.Scroll(c.Key(key)).FillWidth().Grow(1).Children(func() {
+		ui.Column(c).FillWidth().Gap(gap).PaddingBottom(6).Children(content)
+	})
+}
+
 func (a *app) view(c *ui.Context) {
-	t := c.Theme()
+	t := *c.Theme()
 	bg, card, blue, tint := ui.Hex("#F2F5FA"), ui.Hex("#FFFFFF"), ui.Hex("#175FD4"), ui.Hex("#DFECFF")
 	if t.Dark {
 		bg, card, blue, tint = ui.Hex("#10131A"), ui.Hex("#1D2330"), ui.Hex("#88BAFF"), ui.Hex("#213A61")
 	}
-	gap := float32(14)
+	t.Background = bg
+	c.SetTheme(&t)
+	top, gap := float32(pagePadding), float32(pagePadding)
 	if a.page == "" {
+		top = 4
 		gap -= actionInset
 	}
-	ui.Column(c.Key("page-" + a.page)).Fill().Background(bg).Padding(pagePadding).Gap(gap).Children(func() {
+	ui.Column(c.Key("page-"+a.page)).Fill().Padding(top, pagePadding, 0, pagePadding).Gap(gap).Children(func() {
 		if a.loading {
 			ui.Text(c, "Opening Moon…").TextColor(t.TextMuted)
 			return
@@ -85,12 +96,7 @@ func (a *app) view(c *ui.Context) {
 			a.secondary(c, card)
 			return
 		}
-		ui.Row(c).FillWidth().MarginBottom(actionInset).AlignItems(ui.Center).Gap(6).Children(func() {
-			ui.Text(c, "Moon").FontSize(30).Bold().Grow(1)
-			chip(c, "Ask", a.openAsk).TextColor(blue).Bold()
-			chip(c, "History", func() { a.page = "History"; a.confirm = false; a.limit = 25 })
-			chip(c, "Settings", a.settings)
-		})
+		a.header(c, blue, tint)
 		ui.Column(c).FillWidth().Background(card).Radius(20).Padding(12).Gap(6).Children(func() {
 			ui.TextArea(c, &a.source).Label("Source text").Placeholder("Type or paste text…").FillWidth().MinHeight(0).Lines(2, 6).FontSize(18).Border(0, card).Background(card).OnChange(func() { a.edit(a.source) })
 			ui.Row(c).FillWidth().AlignItems(ui.Center).Children(func() {
@@ -100,11 +106,7 @@ func (a *app) view(c *ui.Context) {
 			})
 		})
 		a.actionRow(c, card, blue, tint)
-		ui.Scroll(c.Key(a.action + "-output")).FillWidth().Grow(1).Children(func() {
-			ui.Column(c).FillWidth().Gap(12).Children(func() {
-				a.output(c, card)
-			})
-		})
+		pageScroll(c, a.action+"-output", 12, func() { a.output(c, card) })
 		a.audioToast(c)
 	})
 }

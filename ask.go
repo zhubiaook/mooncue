@@ -54,12 +54,10 @@ func (a *app) askView(c *ui.Context, card, blue ui.Color) {
 			ui.PrimaryButton(c, "Send").Height(40).Width(88).Radius(14).Disabled(strings.TrimSpace(a.source) == "" || a.request != nil).OnClick(func() { a.run(ask, false) })
 		})
 	})
-	ui.Scroll(c.Key("answer")).FillWidth().Grow(1).Children(func() {
-		ui.Column(c).FillWidth().Gap(12).Children(func() {
-			if a.action == "" {
-				ui.Text(c, "Questions and answers aren’t saved in History.").FontSize(14).TextColor(c.Theme().TextMuted)
-			}
-			a.output(c, card)
-		})
+	pageScroll(c, "answer", 12, func() {
+		if a.action == "" {
+			ui.Text(c, "Questions and answers aren’t saved in History.").FontSize(14).TextColor(c.Theme().TextMuted)
+		}
+		a.output(c, card)
 	})
 }

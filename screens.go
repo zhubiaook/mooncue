@@ -179,52 +179,50 @@ func (a *app) secondary(c *ui.Context, card ui.Color) {
 	if config && a.formMessage != "" {
 		ui.Text(c, a.formMessage).FillWidth()
 	}
-	ui.Scroll(c.Key(a.page)).FillWidth().Grow(1).Children(func() {
-		ui.Column(c).FillWidth().Gap(14).Children(func() {
-			if !config {
-				a.historyView(c, card)
-				return
-			}
-			if p := a.preview; p != nil {
-				section(c, "Review import", card, func() {
-					ui.Text(c, "Confirm these service destinations before saving.")
-					if p.modelReady() {
-						ui.Text(c, "Model · "+host(p.Base)+"  ••••••")
-					}
-					if p.voiceReady() {
-						ui.Text(c, "Speech · "+host(p.Endpoint)+"  ••••••")
-					}
-					chip(c, "Apply Import", func() { a.draft = *p; a.preview = nil; a.saveSettings() })
-					chip(c, "Cancel", func() { a.preview = nil })
-				})
-				return
-			}
-			d := &a.draft
-			chip(c, "Import from MoonCLI", a.importFile).FillWidth().Height(44)
-			section(c, "Language Model", card, func() {
-				field(c, "API Base URL", &d.Base, false)
-				field(c, "API Key", &d.Token, true)
-				field(c, "Model", &d.Model, false)
-				chip(c, "Test Connection", func() { a.testService(false) })
+	pageScroll(c, a.page, 14, func() {
+		if !config {
+			a.historyView(c, card)
+			return
+		}
+		if p := a.preview; p != nil {
+			section(c, "Review import", card, func() {
+				ui.Text(c, "Confirm these service destinations before saving.")
+				if p.modelReady() {
+					ui.Text(c, "Model · "+host(p.Base)+"  ••••••")
+				}
+				if p.voiceReady() {
+					ui.Text(c, "Speech · "+host(p.Endpoint)+"  ••••••")
+				}
+				chip(c, "Apply Import", func() { a.draft = *p; a.preview = nil; a.saveSettings() })
+				chip(c, "Cancel", func() { a.preview = nil })
 			})
-			section(c, "Speech", card, func() {
-				field(c, "Speech API Key", &d.VoiceKey, true)
-				field(c, "Resource ID", &d.Resource, false)
-				field(c, "Voice", &d.Voice, false)
-				field(c, "Endpoint", &d.Endpoint, false)
-				chip(c, "Test Voice", func() { a.testService(true) })
-			})
-			section(c, "Playback", card, func() {
-				field(c, "Speak plays · 1–100", &d.Count, false)
-				field(c, "Interval in seconds", &d.Gap, false)
-				field(c, "Look Up plays · 1–100", &d.PronounceCount, false)
-				field(c, "Volume · 0–10", &d.Gain, false)
-			})
-			section(c, "Preferences", card, func() {
-				toggle(c, "Auto Paste", &d.AutoPaste)
-				toggle(c, "Auto Pronunciation", &d.Pronounce)
-				toggle(c, "Save History", &d.SaveHistory)
-			})
+			return
+		}
+		d := &a.draft
+		chip(c, "Import from MoonCLI", a.importFile).FillWidth().Height(44)
+		section(c, "Language Model", card, func() {
+			field(c, "API Base URL", &d.Base, false)
+			field(c, "API Key", &d.Token, true)
+			field(c, "Model", &d.Model, false)
+			chip(c, "Test Connection", func() { a.testService(false) })
+		})
+		section(c, "Speech", card, func() {
+			field(c, "Speech API Key", &d.VoiceKey, true)
+			field(c, "Resource ID", &d.Resource, false)
+			field(c, "Voice", &d.Voice, false)
+			field(c, "Endpoint", &d.Endpoint, false)
+			chip(c, "Test Voice", func() { a.testService(true) })
+		})
+		section(c, "Playback", card, func() {
+			field(c, "Speak plays · 1–100", &d.Count, false)
+			field(c, "Interval in seconds", &d.Gap, false)
+			field(c, "Look Up plays · 1–100", &d.PronounceCount, false)
+			field(c, "Volume · 0–10", &d.Gain, false)
+		})
+		section(c, "Preferences", card, func() {
+			toggle(c, "Auto Paste", &d.AutoPaste)
+			toggle(c, "Auto Pronunciation", &d.Pronounce)
+			toggle(c, "Save History", &d.SaveHistory)
 		})
 	})
 }
