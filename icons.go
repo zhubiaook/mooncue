@@ -2,6 +2,12 @@ package main
 
 import "github.com/egoist/mygo/ui"
 
+const (
+	actionTargetHeight = 68
+	actionFaceHeight   = 48
+	actionInset        = (actionTargetHeight - actionFaceHeight) / 2
+)
+
 func outline(path string) *ui.SVG {
 	return ui.MustParseSVG([]byte(`<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="` + path + `"/></svg>`))
 }
@@ -31,10 +37,10 @@ func (a *app) actionRow(c *ui.Context, card, blue, tint ui.Color) {
 			case name == hint && a.action == "":
 				ink, face = blue, tint
 			}
-			// The transparent 10 pt above and below the face remain tappable.
+			// The transparent insets above and below the face remain tappable.
 			ui.ButtonBase(c.Key(name)).Label(name).AccessSelected(selected).Disabled(hint == "").DimDisabled(false).
-				Width(0).Grow(1).Height(68).OnClick(func() { a.run(name, false) }).Children(func() {
-				ui.Row(c).FillWidth().Height(48).Center().Background(face).Radius(14).Children(func() {
+				Width(0).Grow(1).Height(actionTargetHeight).OnClick(func() { a.run(name, false) }).Children(func() {
+				ui.Row(c).FillWidth().Height(actionFaceHeight).Center().Background(face).Radius(14).Children(func() {
 					ui.Icon(c, actionIcons[name]).Size(24, 24).TextColor(ink)
 				})
 			})

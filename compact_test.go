@@ -107,3 +107,24 @@ func TestLongHeadword(t *testing.T) {
 		t.Fatal("wrong example", err, a.spoken)
 	}
 }
+
+func TestLookupWithoutHeadword(t *testing.T) {
+	for _, tc := range []struct{ result, shortcut string }{
+		{"Example: Use a queue.", "Listen"},
+		{"Related: buffer, backlog", "buffer"},
+	} {
+		a := newApp()
+		a.restore(entry{Action: lookup, Source: "queue", Result: tc.result})
+		tt := ui.NewTester(a.view, 393, 759)
+		if !tt.HasText("queue") || !tt.HasText("Pronounce") || !tt.HasText(tc.shortcut) {
+			t.Errorf("missing fallback or shortcut: %q", tt.Texts())
+			continue
+		}
+		if err := tt.Click(tc.shortcut); err != nil {
+			t.Fatal(err)
+		}
+		if tc.shortcut == "Listen" && a.spoken != "Use a queue." || tc.shortcut == "buffer" && a.source != "buffer" {
+			t.Error("shortcut used the wrong text")
+		}
+	}
+}

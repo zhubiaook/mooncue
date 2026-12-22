@@ -2,6 +2,8 @@
 
 Status: ready-for-agent
 
+Resolution: Implemented and verified.
+
 Implement the [compact action row](../spec.md#compact-action-row) and [result layout](../spec.md#results-and-shortcuts) with MyGo Native UI. Use the recovered space for results. Preserve one-tap execution, clipboard behavior, and the independent Ask page.
 
 ## Acceptance checks
@@ -32,4 +34,4 @@ The first line moved farther than the viewport because removing the title and mo
 
 - All twelve simulator taps at 3%, 50%, and 97% of target height selected only the expected action. XCUITest identified the four English button names and the selected trait. The suggestion did not set the selected trait.
 - With the keyboard open, the input reached 140.9 pt at six lines and remained there at eight. Paste and Clear remained hittable. Long headwords wrapped beside the 44 × 44 pt Pronounce button. Missing speech settings left the definition visible. Scrolling to the end of a long result and tapping Regenerate worked.
-- Go tests cover title removal, wrapping, source and example playback routing, and input growth. Normal, CGO-disabled, and race test runs passed, along with Go vet and MyGo vet.
+- Go tests cover title removal, wrapping, source and example playback routing, first-line Example and Related shortcuts when the headword is missing, and input growth. Normal, CGO-disabled, and race test runs passed, along with Go vet and MyGo vet.

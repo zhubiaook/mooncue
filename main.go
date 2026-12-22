@@ -67,7 +67,7 @@ func (a *app) view(c *ui.Context) {
 	}
 	gap := float32(14)
 	if a.page == "" {
-		gap = 4
+		gap -= actionInset
 	}
 	ui.Column(c.Key("page-" + a.page)).Fill().Background(bg).Padding(14).Gap(gap).Children(func() {
 		if a.loading {
@@ -82,7 +82,7 @@ func (a *app) view(c *ui.Context) {
 			a.secondary(c, card)
 			return
 		}
-		ui.Row(c).FillWidth().MarginBottom(10).AlignItems(ui.Center).Gap(6).Children(func() {
+		ui.Row(c).FillWidth().MarginBottom(actionInset).AlignItems(ui.Center).Gap(6).Children(func() {
 			ui.Text(c, "Moon").FontSize(30).Bold().Grow(1)
 			chip(c, "Ask", a.openAsk).TextColor(blue).Bold()
 			chip(c, "History", func() { a.page = "History"; a.confirm = false; a.limit = 25 })

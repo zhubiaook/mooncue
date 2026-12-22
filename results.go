@@ -64,15 +64,23 @@ func (a *app) output(c *ui.Context, card ui.Color) {
 		if a.action == ask {
 			a.snippet(c, a.result, true, false)
 		} else {
-			for i, line := range strings.Split(strings.TrimSpace(a.result), "\n") {
+			body := strings.TrimSpace(a.result)
+			if a.action == lookup {
+				first, rest, _ := strings.Cut(body, "\n")
+				if strings.HasPrefix(first, "Example:") || strings.HasPrefix(first, "Related:") {
+					a.headword(c, a.source)
+				} else {
+					a.headword(c, strings.TrimSpace(first))
+					body = rest
+				}
+			}
+			for i, line := range strings.Split(body, "\n") {
 				line = strings.TrimSpace(line)
 				if line == "" {
 					continue
 				}
 				ctx := c.Key(i)
 				switch {
-				case a.action == lookup && i == 0:
-					a.headword(ctx, line)
 				case a.action == translate:
 					a.snippet(ctx, line, true, false)
 				case a.action == check && strings.HasPrefix(line, "Rewrite:"):
