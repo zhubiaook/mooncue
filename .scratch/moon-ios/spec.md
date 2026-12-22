@@ -55,16 +55,32 @@ Use the highlighted Home action to identify the current result. Omit the repeate
 | Result | Shortcuts |
 | --- | --- |
 | Translate | Copy, speak, or share an individual translation. |
-| Look Up | Replay pronunciation, speak an example, or tap a related word to look it up. |
+| Look Up | Replay pronunciation, copy or speak an example, or tap a related word to look it up. |
 | Check | Copy or speak a rewrite, or use it as the new source text. |
 | Ask | Copy, speak, or share the answer. |
 | Speak | Pause, resume, stop, or restart playback. |
 
+### Reading a vocabulary explanation
+
+Stream the explanation as it arrives. When complete, emphasize the headword and give IPA and part of speech less visual weight. Group each numbered sense with its examples. Give the number and definition slightly heavier type. Indent examples slightly and use readable secondary text. Place a thin divider between senses. Keep Memory Tip and Related separate from the final sense. Preserve selectable text, one-tap related words and both appearances. Apply the same layout to cached and restored explanations. Preserve unrecognized content in order without guessing which sense it belongs to.
+
+Place the speaker and copy icons to the right of a short example. Move the pair together below a long example, aligned right, when needed to keep the text readable. Both actions target only that example, excluding its formatting prefix.
+
+### Result icons
+
+Use consistent MyGo Native UI outline icons wherever Pronounce, Listen, Copy or Share already appears in Look Up, Translate, Check and Ask. Use a speaker, overlapping documents and an upward share arrow respectively. Keep English accessibility labels and at least 44 × 44 pt touch targets. Briefly replace Copy with a checkmark after success in the same space. Preserve clipboard safeguards and Ask privacy.
+
 ## Pronunciation and playback
 
-Look Up starts pronunciation and streams the English vocabulary explanation concurrently. Play the source text once by default. Allow users to turn off pronunciation, adjust the playback count and volume, and replay manually. A speech failure leaves the explanation available. Replace the full-width Pronounce button with a speaker icon beside the headword. Preserve the Pronounce accessibility label and allow long words and phrases to wrap without covering the control.
+On a fresh Look Up request, show the source text and its speaker immediately, before the first response token. Start automatic pronunciation when enabled and configured while streaming the English vocabulary explanation. Add IPA and part of speech to the same header as they arrive. Show the headword only once and preserve the speaker state across updates. Cancelling before the first token must leave the lookup running and must not restart audio when the response arrives. Cached and restored results remain silent until tapped. Play the source text once by default. Allow users to turn off pronunciation, adjust the playback count and volume, and replay manually. A speech failure leaves the explanation available. Replace the full-width Pronounce button with a speaker icon beside the headword. Preserve the Pronounce accessibility label and allow long words and phrases to wrap without covering the control.
 
-Speak starts immediately with five plays and a one-second gap by default. Display playback progress and apply the interval only between plays. Support 1–100 plays for both actions and preserve MoonCLI's volume control. Remember playback preferences. Synthesize once and reuse the audio for replays.
+The existing Look Up count (1–100, default 1) applies equally to automatic pronunciation, manual pronunciation and every example. Turning off Auto Pronunciation leaves manual playback available. Translate, Check and Ask play the selected text once per tap regardless of the Look Up and Speak counts.
+
+In Look Up, Translate, Check and Ask, each speaker starts or cancels a whole sequence. Show a gray speaker at rest, an in-place loading indicator during preparation and a blue speaker throughout playback. Tapping the active control cancels preparation or all remaining plays. Tapping another speaker switches immediately. Only the initiating control is active, even for identical sentences. Restore idle state on completion, cancellation or failure.
+
+Omit the audio toolbar and progress row on all four reading pages. Report speech errors in a temporary overlay with a Settings shortcut for missing configuration. Audio state changes must preserve text positions and scroll offset. Keep text generation independent of audio cancellation.
+
+Speak starts immediately with five plays and a one-second gap by default. Display playback progress and apply the interval only between plays. Support 1–100 plays independently for Speak and Look Up and preserve MoonCLI's volume control. Remember playback preferences. Synthesize once and reuse the audio for replays.
 
 Volume ranges from 0 to 10 with a default gain of 1. Allow a zero or positive replay interval. Continue active playback in the background and while locked, following the [background speech decision](../../docs/adr/0003-background-speech.md).
 
@@ -115,3 +131,4 @@ Tickets 01–09 document the original build. Ticket 10 supersedes the original f
 9. [Verify the development build on iPhone](issues/09-acceptance.md)
 10. [Separate temporary questions from Home](issues/10-temporary-ask.md)
 11. [Compact Home controls and result cards](issues/11-compact-controls.md)
+12. [Improve Look Up reading and playback](issues/12-lookup-reading.md)

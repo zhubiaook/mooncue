@@ -76,6 +76,7 @@ func (a *app) view(c *ui.Context) {
 		}
 		if a.page == ask {
 			a.askView(c, card, blue)
+			a.audioToast(c)
 			return
 		}
 		if a.page != "" {
@@ -102,6 +103,7 @@ func (a *app) view(c *ui.Context) {
 				a.output(c, card)
 			})
 		})
+		a.audioToast(c)
 	})
 }
 

@@ -7,6 +7,7 @@ import (
 	"path/filepath"
 	"strings"
 	"sync"
+	"time"
 
 	"github.com/egoist/mygo"
 )
@@ -14,11 +15,16 @@ import (
 const storeKey = "moon.settings.v1"
 
 type state struct {
+	copied                        int
+	copiedUntil                   time.Time
+	speechErrorUntil              time.Time
 	cfg, draft                    settings
 	preview                       *settings
 	formMessage                   string
 	results                       map[string]string
 	request, voice                context.CancelFunc
+	speaker                       int // Zero is the headword. Result lines use one-based positions.
+	preparing                     bool
 	pause                         chan bool
 	paused                        bool
 	progress, spoken, speechError string
@@ -104,6 +110,8 @@ func (a *app) stopVoice() {
 		a.voice()
 		a.voice = nil
 	}
+	a.speaker = 0
+	a.preparing = false
 	a.spoken = ""
 	a.paused = false
 	a.progress = ""
@@ -111,6 +119,7 @@ func (a *app) stopVoice() {
 }
 
 func (a *app) stop() {
+	a.copied = 0
 	if a.request != nil {
 		a.request()
 		a.request = nil
@@ -130,7 +139,7 @@ func (a *app) run(name string, force bool) {
 	a.notice = ""
 	a.result = ""
 	if name == speak {
-		a.say(text, true)
+		a.say(text, 0)
 		return
 	}
 	if cached, ok := a.results[name]; ok && name != ask && !force {
@@ -143,7 +152,7 @@ func (a *app) run(name string, force bool) {
 		return
 	}
 	if name == lookup && s.Pronounce && s.voiceReady() {
-		a.say(text, false)
+		a.say(text, 0)
 	}
 	ctx, cancel := context.WithCancel(context.Background())
 	a.request = cancel
@@ -175,18 +184,20 @@ func (a *app) run(name string, force bool) {
 	}()
 }
 
-func (a *app) say(text string, full bool) {
+func (a *app) say(text string, speaker int) {
+	full := a.action == speak
 	a.stopVoice()
+	a.speaker = speaker
 	a.spoken = text
 	s, dir := a.cfg, a.cacheDir
 	temporary := a.action == ask
 	if !s.voiceReady() {
-		a.speechError = "Set up a voice to listen."
+		a.audioFailure("Set up a voice to listen.")
 		return
 	}
 	opt, err := s.options(!full)
 	if err != nil {
-		a.speechError = err.Error()
+		a.audioFailure(err.Error())
 		return
 	}
 	if !full && a.action != lookup {
@@ -194,6 +205,7 @@ func (a *app) say(text string, full bool) {
 	}
 	ctx, cancel := context.WithCancel(context.Background())
 	a.voice = cancel
+	a.preparing = true
 	toggle := make(chan bool, 4)
 	a.pause = toggle
 	a.progress = "Preparing audio…"
@@ -201,6 +213,7 @@ func (a *app) say(text string, full bool) {
 		err := play(ctx, s, text, dir, opt, toggle, func(n int) {
 			a.w.Update(func() {
 				if ctx.Err() == nil {
+					a.preparing = false
 					a.progress = fmt.Sprintf("Play %d of %d", n, opt.count)
 				}
 			})
@@ -211,8 +224,8 @@ func (a *app) say(text string, full bool) {
 			}
 			a.stopVoice()
 			if err != nil {
-				a.spoken = text
-				a.speechError = err.Error()
+				a.spoken, a.speaker = text, speaker
+				a.audioFailure(err.Error())
 				return
 			}
 			if full {
@@ -221,4 +234,9 @@ func (a *app) say(text string, full bool) {
 			}
 		})
 	}()
+}
+
+func (a *app) audioFailure(message string) {
+	a.speechError = message
+	a.speechErrorUntil = time.Now().Add(5 * time.Second)
 }

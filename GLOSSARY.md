@@ -12,6 +12,10 @@ _Avoid_ — prompt, search term
 A description of the meanings and uses of an English word or phrase in the **source text**, with examples.
 _Avoid_ — translation, answer
 
+**Sense**
+One distinct meaning of a word or phrase in a **vocabulary explanation**. Each example illustrates a particular sense.
+_Avoid_ — entry, translation
+
 **Pronunciation**
 The **source text** spoken aloud during a vocabulary lookup. It excludes the **vocabulary explanation**.
 _Avoid_ — spoken explanation
