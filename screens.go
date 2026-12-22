@@ -136,7 +136,9 @@ func field(c *ui.Context, name string, v *string, secret bool) {
 
 func section(c *ui.Context, name string, card ui.Color, fn func()) {
 	ui.Column(c).FillWidth().Radius(16).Background(card).Padding(14).Gap(9).Children(func() {
-		ui.Text(c, name).FontSize(18).Bold()
+		if name != "" {
+			ui.Text(c, name).FontSize(18).Bold()
+		}
 		fn()
 	})
 }

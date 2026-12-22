@@ -10,7 +10,7 @@ Use English throughout the project and app, including identifiers, comments, doc
 
 The four Home actions share one editable source text field and one results area. Tapping an action runs it immediately. Stream text results as they arrive.
 
-Show Moon at the top left and Ask, History, and Settings at the top right. Let the input grow with the text, with Paste and Clear inside the input area. Keep the four buttons in this fixed order from left to right: Look Up, Translate, Check, Speak. Give the remaining space to scrollable, selectable results. Reclaim space when the keyboard closes. Open secondary screens from the header and omit a bottom navigation bar.
+Show Moon at the top left and Ask, History, and Settings at the top right. Start the Home input at two lines, grow to six lines, then scroll internally. Keep Paste and Clear inside the input area. Keep the four buttons in this fixed order from left to right: Look Up, Translate, Check, Speak. Give the remaining space to scrollable, selectable results. Reclaim space when the keyboard closes. Open secondary screens from the header and omit a bottom navigation bar.
 
 | Action | MoonCLI | Behavior |
 | --- | --- | --- |
@@ -20,6 +20,21 @@ Show Moon at the top left and Ask, History, and Settings at the top right. Let t
 | Speak | `voice` / `vo` | Read the source text aloud with adjustable playback count, interval, and volume. |
 
 Use lightweight local rules to highlight a likely action without moving the buttons. For example, suggest Look Up for a single English word. Leave the choice to the user when uncertain. Never send text to a provider to select an action.
+
+### Compact action row
+
+Use four equal-width, icon-only buttons. Draw consistent 24 pt outline icons with MyGo Native UI. Keep each action name as its English accessibility label.
+
+| Action | Icon |
+| --- | --- |
+| Look Up | Open book |
+| Translate | Opposing arrows |
+| Check | Checkmark in a circle |
+| Speak | Speaker with sound waves |
+
+Center each 48 pt visible button in its existing 68 pt high touch target. Keep the full target width and the existing horizontal separation. Use the 10 pt transparent margins above and below the button as part of the approximately 14 pt visible gap on each side of the row. No target may overlap another control or the result scroll area.
+
+Use dark gray icons on white for idle actions, blue icons on pale blue for suggestions, white icons on solid blue for the active action, and light gray icons when disabled. Adapt contrast to dark mode. An active action takes precedence over a suggestion. Expose the selected state to assistive technology.
 
 ## Temporary questions
 
@@ -35,6 +50,8 @@ Exclude Ask from History, Favorites, history filters, and the Home result cache 
 
 On Home, keep completed results for the current source text when switching actions. Returning to a completed text action shows its result immediately without another request. Regenerate explicitly requests a fresh result. Editing the source text invalidates the current results.
 
+Use the highlighted Home action to identify the current result. Omit the repeated action name and its spacing from the Home result card during streaming, after completion, and when restoring a result. Also omit the Answer heading and its spacing on Ask. Keep the result content, playback status, and shortcuts available. Retain meaningful headings in History and Settings.
+
 | Result | Shortcuts |
 | --- | --- |
 | Translate | Copy, speak, or share an individual translation. |
@@ -45,7 +62,7 @@ On Home, keep completed results for the current source text when switching actio
 
 ## Pronunciation and playback
 
-Look Up starts pronunciation and streams the English vocabulary explanation concurrently. Play the source text once by default. Allow users to turn off pronunciation, adjust the playback count and volume, and replay manually. A speech failure leaves the explanation available.
+Look Up starts pronunciation and streams the English vocabulary explanation concurrently. Play the source text once by default. Allow users to turn off pronunciation, adjust the playback count and volume, and replay manually. A speech failure leaves the explanation available. Replace the full-width Pronounce button with a speaker icon beside the headword. Preserve the Pronounce accessibility label and allow long words and phrases to wrap without covering the control.
 
 Speak starts immediately with five plays and a one-second gap by default. Display playback progress and apply the interval only between plays. Support 1–100 plays for both actions and preserve MoonCLI's volume control. Remember playback preferences. Synthesize once and reuse the audio for replays.
 
@@ -59,7 +76,7 @@ Defer receiving text through an iOS Share Extension until after the first releas
 
 ## Appearance and history
 
-Use a light gray background, a rounded white input area, blue accents, and a dark appearance. Pair each action icon with its English label. Keep frequent actions visible and reveal advanced controls on demand.
+Use a light gray background, a rounded white input area, blue accents, and a dark appearance. Show only icons for the four Home actions. Retain their English accessibility names and a clear selected state. Reduce the visible height of the action row while preserving generous, separate touch targets. Give the recovered space to the scrollable results area. Keep frequent actions visible and reveal advanced controls on demand.
 
 Follow the system appearance. Save completed Home results and their source text on the device by default, without age or count limits. List entries newest first. Support keyword search, action filters, favorites, reuse, individual deletion, clearing history, and disabling future recording. Opening an entry restores its source text and result without a network request or autoplay. Limit the local audio cache to 100 MB and evict older audio first. Eviction leaves text history intact.
 
@@ -97,3 +114,4 @@ Tickets 01–09 document the original build. Ticket 10 supersedes the original f
 8. [Store local history and manage cached audio](issues/08-history.md)
 9. [Verify the development build on iPhone](issues/09-acceptance.md)
 10. [Separate temporary questions from Home](issues/10-temporary-ask.md)
+11. [Compact Home controls and result cards](issues/11-compact-controls.md)

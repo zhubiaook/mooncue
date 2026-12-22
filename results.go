@@ -56,28 +56,23 @@ func (a *app) output(c *ui.Context, card ui.Color) {
 	if a.result == "" {
 		return
 	}
-	title := a.action
-	if title == ask {
-		title = "Answer"
-	}
-	section(c, title, card, func() {
+	section(c, "", card, func() {
 		if !a.complete || a.action == speak {
 			ui.Text(c, a.result).FontSize(17).FillWidth().Selectable()
 			return
 		}
-		if a.action == lookup {
-			chip(c, "Pronounce", func() { a.say(a.source, false) })
-		}
 		if a.action == ask {
 			a.snippet(c, a.result, true, false)
 		} else {
-			for i, line := range strings.Split(a.result, "\n") {
+			for i, line := range strings.Split(strings.TrimSpace(a.result), "\n") {
 				line = strings.TrimSpace(line)
 				if line == "" {
 					continue
 				}
 				ctx := c.Key(i)
 				switch {
+				case a.action == lookup && i == 0:
+					a.headword(ctx, line)
 				case a.action == translate:
 					a.snippet(ctx, line, true, false)
 				case a.action == check && strings.HasPrefix(line, "Rewrite:"):
@@ -125,5 +120,14 @@ func (a *app) snippet(c *ui.Context, text string, share, use bool) {
 		if use {
 			chip(c, "Use", func() { a.edit(text) })
 		}
+	})
+}
+
+func (a *app) headword(c *ui.Context, word string) {
+	ui.Row(c).FillWidth().Gap(6).AlignItems(ui.Center).Children(func() {
+		ui.Text(c, word).Width(0).Grow(1).FontSize(18).Bold().Selectable()
+		ui.ButtonBase(c.Key("pronounce")).Label("Pronounce").Size(44, 44).OnClick(func() { a.say(a.source, false) }).Children(func() {
+			ui.Icon(c, actionIcons[speak]).Size(24, 24).TextColor(c.Theme().Accent)
+		})
 	})
 }

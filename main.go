@@ -21,7 +21,6 @@ const (
 )
 
 var actions = []string{lookup, translate, check, speak}
-var symbols = map[string]string{translate: "⇄", lookup: "Aa", check: "✓", speak: "▷"}
 
 type app struct {
 	loading, inactive, saving bool
@@ -66,7 +65,11 @@ func (a *app) view(c *ui.Context) {
 	if t.Dark {
 		bg, card, blue, tint = ui.Hex("#10131A"), ui.Hex("#1D2330"), ui.Hex("#88BAFF"), ui.Hex("#213A61")
 	}
-	ui.Column(c.Key("page-" + a.page)).Fill().Background(bg).Padding(14).Gap(14).Children(func() {
+	gap := float32(14)
+	if a.page == "" {
+		gap = 4
+	}
+	ui.Column(c.Key("page-" + a.page)).Fill().Background(bg).Padding(14).Gap(gap).Children(func() {
 		if a.loading {
 			ui.Text(c, "Opening Moon…").TextColor(t.TextMuted)
 			return
@@ -79,35 +82,21 @@ func (a *app) view(c *ui.Context) {
 			a.secondary(c, card)
 			return
 		}
-		ui.Row(c).FillWidth().AlignItems(ui.Center).Gap(6).Children(func() {
+		ui.Row(c).FillWidth().MarginBottom(10).AlignItems(ui.Center).Gap(6).Children(func() {
 			ui.Text(c, "Moon").FontSize(30).Bold().Grow(1)
 			chip(c, "Ask", a.openAsk).TextColor(blue).Bold()
 			chip(c, "History", func() { a.page = "History"; a.confirm = false; a.limit = 25 })
 			chip(c, "Settings", a.settings)
 		})
 		ui.Column(c).FillWidth().Background(card).Radius(20).Padding(12).Gap(6).Children(func() {
-			ui.TextArea(c, &a.source).Label("Source text").Placeholder("Type or paste text…").FillWidth().Lines(3, 6).FontSize(18).Border(0, card).Background(card).OnChange(func() { a.edit(a.source) })
+			ui.TextArea(c, &a.source).Label("Source text").Placeholder("Type or paste text…").FillWidth().MinHeight(0).Lines(2, 6).FontSize(18).Border(0, card).Background(card).OnChange(func() { a.edit(a.source) })
 			ui.Row(c).FillWidth().AlignItems(ui.Center).Children(func() {
 				chip(c, "Paste", func() { a.paste(mygo.Clipboard.ReadText(), true) }).TextColor(blue)
 				ui.Spacer(c)
 				chip(c, "Clear", func() { a.edit("") })
 			})
 		})
-		hint := suggestion(a.source)
-		ui.Row(c).FillWidth().Gap(4).Children(func() {
-			for _, name := range actions {
-				color, face := t.Text, card
-				if name == hint && a.action == "" || name == a.action {
-					color, face = blue, tint
-				}
-				ui.ButtonBase(c).Label(name).Disabled(hint == "").Width(0).Grow(1).Height(68).Radius(14).Background(face).OnClick(func() { a.run(name, false) }).Children(func() {
-					ui.Column(c).Fill().Center().Gap(4).Children(func() {
-						ui.Text(c, symbols[name]).FontSize(22).Bold().TextColor(blue)
-						ui.Text(c, name).FontSize(12).Bold().TextColor(color)
-					})
-				})
-			}
-		})
+		a.actionRow(c, card, blue, tint)
 		ui.Scroll(c.Key(a.action + "-output")).FillWidth().Grow(1).Children(func() {
 			ui.Column(c).FillWidth().Gap(12).Children(func() {
 				a.output(c, card)
